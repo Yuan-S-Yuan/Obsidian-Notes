@@ -217,10 +217,9 @@ S=\sum_c\alpha^c,\qquad
 \mathbf p=\boldsymbol\alpha/S.
 $$
 低 $S$ 表示因证据不足而产生的认知不确定性，而平坦的 $\boldsymbol\alpha/S$ 表示因类别支持相互冲突而产生的语义模糊性。
-
 #### 高斯参数化
 
-Sec. 3.2 的 Gaussian Parameterization（p.6）。每个高斯是几何与特征锚点，拥有用于语义和运动预测的预测头；原文定义为：
+Sec. 3.2 的 Gaussian Parameterization（p.6）。每个高斯是几何与特征锚点，拥有用于语义和运动预测的预测头；论文定义为：
 
 <!-- source-eq: sec3-2-gaussian -->
 $$
