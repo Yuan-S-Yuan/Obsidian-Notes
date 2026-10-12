@@ -1,0 +1,12 @@
+{
+  "date": "2026-09-10",
+  "chapters": 15,
+  "sources": 59,
+  "repositories": 15,
+  "tables": 14,
+  "mermaid_diagrams": 3,
+  "chinese_characters": 27026,
+  "report_bytes": 124213,
+  "issues": [],
+  "checks": "structure, footnote definition/use, table widths, local links, source IDs, GitHub snapshot consistency; not model experiment reproduction"
+}

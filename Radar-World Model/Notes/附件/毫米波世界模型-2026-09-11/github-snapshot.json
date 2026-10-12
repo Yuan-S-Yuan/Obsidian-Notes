@@ -1,0 +1,102 @@
+[
+  {
+    "repo": "Inowlzy/RadarLLM",
+    "queried": "2026-09-11",
+    "url": "https://github.com/Inowlzy/RadarLLM",
+    "stargazers_count": 39,
+    "pushed_at": "2025-11-28T07:58:12Z",
+    "archived": false,
+    "description": "[Accepted by AAAI-2026!] Official Code Repository of RadarLLM: Empowering Large Language Models to Understand Human  Motion from Millimeter-Wave Point Cloud Sequence",
+    "html_url": "https://github.com/Inowlzy/RadarLLM"
+  },
+  {
+    "repo": "NTUMARS/HoloLLM",
+    "queried": "2026-09-11",
+    "url": "https://github.com/NTUMARS/HoloLLM",
+    "stargazers_count": 13,
+    "pushed_at": "2026-01-12T09:44:16Z",
+    "archived": false,
+    "description": "Official code of our paper \"HoloLLM: Multisensory Foundation Model for Language-Grounded Human Sensing and Reasoning\" (NeurIPS 2025)",
+    "html_url": "https://github.com/NTUMARS/HoloLLM"
+  },
+  {
+    "repo": "WiseLabCMU/grt",
+    "queried": "2026-09-11",
+    "url": "https://github.com/WiseLabCMU/grt",
+    "stargazers_count": 45,
+    "pushed_at": "2025-10-25T17:15:08Z",
+    "archived": false,
+    "description": "[ICCV 2025] Towards Foundational Models for Single-Chip Radar",
+    "html_url": "https://github.com/WiseLabCMU/grt"
+  },
+  {
+    "repo": "RadarML/nrdk",
+    "queried": "2026-09-11",
+    "url": "https://github.com/RadarML/nrdk",
+    "stargazers_count": 12,
+    "pushed_at": "2026-09-10T23:26:21Z",
+    "archived": false,
+    "description": "NRDK: Neural Radar Development Kit",
+    "html_url": "https://github.com/RadarML/nrdk"
+  },
+  {
+    "repo": "WiseLabCMU/dart",
+    "queried": "2026-09-11",
+    "url": "https://github.com/WiseLabCMU/dart",
+    "stargazers_count": 71,
+    "pushed_at": "2025-07-29T09:48:22Z",
+    "archived": false,
+    "description": "[CVPR 2024] DART: Implicit Doppler Tomography for Radar Novel View Synthesis",
+    "html_url": "https://github.com/WiseLabCMU/dart"
+  },
+  {
+    "repo": "umautobots/radarsplat",
+    "queried": "2026-09-11",
+    "url": "https://github.com/umautobots/radarsplat",
+    "stargazers_count": 35,
+    "pushed_at": "2026-02-10T06:07:55Z",
+    "archived": false,
+    "description": "[ICCV 2025] RadarSplat: Radar Gaussian Splatting for High-Fidelity Data Synthesis and 3D Reconstruction of Autonomous Driving Scenes",
+    "html_url": "https://github.com/umautobots/radarsplat"
+  },
+  {
+    "repo": "penn-waves-lab/WaveVerse-Sim",
+    "queried": "2026-09-11",
+    "url": "https://github.com/penn-waves-lab/WaveVerse-Sim",
+    "stargazers_count": 1,
+    "pushed_at": "2026-09-07T22:23:26Z",
+    "archived": false,
+    "description": "[ICML 2026] Scalable RF Simulation in Generative 4D Worlds",
+    "html_url": "https://github.com/penn-waves-lab/WaveVerse-Sim"
+  },
+  {
+    "repo": "kaist-avelab/K-Radar",
+    "queried": "2026-09-11",
+    "url": "https://github.com/kaist-avelab/K-Radar",
+    "stargazers_count": 600,
+    "pushed_at": "2026-06-26T07:02:20Z",
+    "archived": false,
+    "description": "4D Radar Object Detection for Autonomous Driving in Various Weather Conditions",
+    "html_url": "https://github.com/kaist-avelab/K-Radar"
+  },
+  {
+    "repo": "valeoai/RADIal",
+    "queried": "2026-09-11",
+    "url": "https://github.com/valeoai/RADIal",
+    "stargazers_count": 262,
+    "pushed_at": "2025-09-03T16:53:03Z",
+    "archived": false,
+    "description": "[CVPR 2022] RADIAl: Raw High-Definition Radar for Multi-Task Learning",
+    "html_url": "https://github.com/valeoai/RADIal"
+  },
+  {
+    "repo": "ConnectedSystemsLab/radarize_ae",
+    "queried": "2026-09-11",
+    "url": "https://github.com/ConnectedSystemsLab/radarize_ae",
+    "stargazers_count": 34,
+    "pushed_at": "2024-05-04T23:54:02Z",
+    "archived": false,
+    "description": null,
+    "html_url": "https://github.com/ConnectedSystemsLab/radarize_ae"
+  }
+]

@@ -1,0 +1,178 @@
+{
+  "crisp": {
+    "authors": "Jingyu Song; Yi Liu; Katherine A. Skinner",
+    "title": "CRISP: A Spatiotemporal Camera-Radar Backbone for Driving via Forecasting-Based World-Model Pretraining",
+    "year": "2026",
+    "venue": "arXiv 预印本，v1",
+    "url": "https://arxiv.org/abs/2607.04541",
+    "note": "重点核查表 I/II/VII、讨论与预测评估协议；项目 https://umfieldrobotics.github.io/CRISP/ 当时标记 Code Coming Soon。"
+  },
+  "rlm": {
+    "authors": "Pushkal Mishra; Kshitiz Bansal; Dinesh Bharadia",
+    "title": "RLM: A Vision-Language Model Approach for Radar Scene Understanding",
+    "year": "2025/2026",
+    "venue": "arXiv 预印本，v4",
+    "url": "https://arxiv.org/abs/2511.21105",
+    "note": "正文使用 RLM，摘要仍有 RadarVLM；核查 §7.4 的真实 RADIATE 迁移。"
+  },
+  "weather": {
+    "authors": "Kali Hamilton; Christoffer Heckman",
+    "title": "Weather-Robust Scene Semantics with Vision-Aligned 4D Radar",
+    "year": "2026",
+    "venue": "ICRA 2026 Radar in Robotics Workshop；arXiv 版本",
+    "url": "https://arxiv.org/abs/2605.07367",
+    "note": "工作坊论文，不标为 ICRA 主会；核查表 I 前的非等同相机对照说明。"
+  },
+  "rags": {
+    "authors": "Xiaokai Bai; Chenxu Zhou; Lianqing Zheng; Si-Yuan Cao; Jianan Liu; Xiaohan Zhang; Yiming Li; Zhengzhuang Zhang; Hui-liang Shen",
+    "title": "RaGS: Unleashing 3D Gaussian Splatting from 4D Radar and Monocular Cues for 3D Object Detection",
+    "year": "2025",
+    "venue": "arXiv 预印本；正式发表状态本次未核实",
+    "url": "https://arxiv.org/abs/2507.19856",
+    "note": ""
+  },
+  "radgs": {
+    "authors": "Renxiang Xiao; Wei Liu; Yuanfan Zhang; Yushuai Chen; Jinming Chen; Zilu Wang; Liang Hu",
+    "title": "Rad-GS: Radar-Vision Integration for 3D Gaussian Splatting SLAM in Outdoor Environments",
+    "year": "2025",
+    "venue": "IEEE Robotics and Automation Letters 10(12), 13359–13366",
+    "url": "https://arxiv.org/abs/2511.16091",
+    "note": "正式 DOI：https://doi.org/10.1109/LRA.2025.3630875；核查动态剔除与地图目标。"
+  },
+  "diff": {
+    "authors": "Gaurav Bagwe; Xiaoyong Yuan; Yongji Wu; Lan Zhang",
+    "title": "DiffRadar: Differentiable Physics-Aware Radar SLAM with Gaussian Fields",
+    "year": "2026",
+    "venue": "arXiv 预印本，v1",
+    "url": "https://arxiv.org/abs/2607.12265",
+    "note": ""
+  },
+  "wave": {
+    "authors": "Zhiwei Zheng; Dongyin Hu; Mingmin Zhao",
+    "title": "Scalable RF Simulation in Generative 4D Worlds",
+    "year": "2025/2026",
+    "venue": "ICML 2026；arXiv v2",
+    "url": "https://arxiv.org/abs/2508.12176",
+    "note": "发表状态交叉核对 [ICML 官方列表](https://icml.cc/Downloads/2026)、[作者项目](https://zhiwei-zzz.github.io/WaveVerse/) 与官方仓库；技术以 v2 为准，尤其附录 A.3/A.4。"
+  },
+  "dart": {
+    "authors": "Tianshu Huang; John Miller; Akarsh Prabhakara; Tao Jin; Tarana Laroia; Zico Kolter; Anthony Rowe",
+    "title": "DART: Implicit Doppler Tomography for Radar Novel View Synthesis",
+    "year": "2024",
+    "venue": "CVPR",
+    "url": "https://arxiv.org/abs/2403.03896",
+    "note": "核查静态场景、运动雷达观测几何；[CVF 正式论文](https://openaccess.thecvf.com/content/CVPR2024/papers/Huang_DART_Implicit_Doppler_Tomography_for_Radar_Novel_View_Synthesis_CVPR_2024_paper.pdf)。"
+  },
+  "splat": {
+    "authors": "Pou-Chun Kung; Skanda Harisha; Ram Vasudevan; Aline Eid; Katherine A. Skinner",
+    "title": "RadarSplat: Radar Gaussian Splatting for High-Fidelity Data Synthesis and 3D Reconstruction of Autonomous Driving Scenes",
+    "year": "2025",
+    "venue": "ICCV",
+    "url": "https://arxiv.org/abs/2506.01379",
+    "note": "[CVF 正式论文](https://www.openaccess.thecvf.com/content/ICCV2025/papers/Kung_RadarSplat_Radar_Gaussian_Splatting_for_High-Fidelity_Data_Synthesis_and_3D_ICCV_2025_paper.pdf)。"
+  },
+  "holo": {
+    "authors": "Chuhao Zhou; Jianfei Yang",
+    "title": "HoloLLM: Multisensory Foundation Model for Language-Grounded Human Sensing and Reasoning",
+    "year": "2025",
+    "venue": "NeurIPS 38, Main Conference",
+    "url": "https://arxiv.org/abs/2505.17645",
+    "note": "[正式会议页面](https://proceedings.neurips.cc/paper_files/paper/2025/hash/6a5020522b551fb076dcf613ac5e7bed-Abstract-Conference.html)。"
+  },
+  "smc": {
+    "authors": "Stefan Hägele; Fabian Seguel; Driton Salihu; Adam Misik; Eckehard Steinbach",
+    "title": "SMCNet: Supervised Surface Material Classification Using mmWave Radar IQ Signals and Complex-valued CNNs",
+    "year": "2026",
+    "venue": "arXiv 预印本",
+    "url": "https://arxiv.org/abs/2604.06847",
+    "note": "本文仅使用原始摘要已明确的已知/未知距离结果；HTML 全文未获取。"
+  },
+  "radarllm": {
+    "authors": "Zengyuan Lai; Jiarui Yang; Songpengcheng Xia; Lizhou Lin; Lan Sun; Renwen Wang; Jianran Liu; Qi Wu; Ling Pei",
+    "title": "RadarLLM: Empowering Large Language Models to Understand Human Motion from Millimeter-wave Point Cloud Sequence",
+    "year": "2026",
+    "venue": "AAAI 40(7), 5791–5799",
+    "url": "https://doi.org/10.1609/aaai.v40i7.37500",
+    "note": "2025 预印本 arXiv:2504.09862；[AAAI 正文](https://ojs.aaai.org/index.php/AAAI/article/download/37500/41462)，核查 §4 训练目标和 §5 对照。"
+  },
+  "grt": {
+    "authors": "Tianshu Huang; Akarsh Prabhakara; Chuhan Chen; Jay Karhade; Deva Ramanan; Matthew O’Toole; Anthony Rowe",
+    "title": "Towards Foundational Models for Single-Chip Radar",
+    "year": "2025",
+    "venue": "ICCV, 24655–24665",
+    "url": "https://openaccess.thecvf.com/content/ICCV2025/html/Huang_Towards_Foundational_Models_for_Single-Chip_Radar_ICCV_2025_paper.html",
+    "note": "arXiv:2509.12482；29 小时为采集总量，24 小时为训练部分，3000 小时为粗略外推。"
+  },
+  "fields": {
+    "authors": "David Borts; Erich Liang; Tim Brödermann; Andrea Ramazzina; Stefanie Walz; Edoardo Palladin; Jipeng Sun; David Bruggemann; Christos Sakaridis; Luc Van Gool; Mario Bijelic; Felix Heide",
+    "title": "Radar Fields: Frequency-Space Neural Scene Representations for FMCW Radar",
+    "year": "2024",
+    "venue": "ACM SIGGRAPH Conference Papers, Article 130",
+    "url": "https://doi.org/10.1145/3641519.3657510",
+    "note": "arXiv:2405.04662；[作者论文主页](https://light.princeton.edu/publication/radarfields/)。与 SAR 的同名 Radar Fields 区分。"
+  },
+  "nlos": {
+    "authors": "Nicolas Scheiner; Florian Kraus; Fangyin Wei; Buu Phan; Fahim Mannan; Nils Appenrodt; Werner Ritter; Jürgen Dickmann; Klaus Dietmayer; Bernhard Sick; Felix Heide",
+    "title": "Seeing Around Street Corners: Non-Line-of-Sight Detection and Tracking In-the-Wild Using Doppler Radar",
+    "year": "2020",
+    "venue": "CVPR",
+    "url": "https://openaccess.thecvf.com/content_CVPR_2020/papers/Scheiner_Seeing_Around_Street_Corners_Non-Line-of-Sight_Detection_and_Tracking_In-the-Wild_Using_CVPR_2020_paper.pdf",
+    "note": ""
+  },
+  "msense": {
+    "authors": "Chenshu Wu; Feng Zhang; Beibei Wang; K. J. Ray Liu",
+    "title": "mSense: Towards Mobile Material Sensing with a Single Millimeter-Wave Radio",
+    "year": "2020",
+    "venue": "Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies 4(3), Article 106",
+    "url": "https://doi.org/10.1145/3411822",
+    "note": "60 GHz 通信芯片的反射式材料实验；[作者全文](https://www.cswu.me/papers/ubicomp20_mSense_paper.pdf)。"
+  },
+  "radial": {
+    "authors": "Julien Rebut; Arthur Ouaknine; Waqas Malik; Patrick Pérez",
+    "title": "Raw High-Definition Radar for Multi-Task Learning",
+    "year": "2022",
+    "venue": "CVPR",
+    "url": "https://openaccess.thecvf.com/content/CVPR2022/papers/Rebut_Raw_High-Definition_Radar_for_Multi-Task_Learning_CVPR_2022_paper.pdf",
+    "note": "[官方数据说明](https://github.com/valeoai/RADIal)。"
+  },
+  "kradar": {
+    "authors": "Dong-Hee Paek; Seung-Hyun Kong; Kevin Tirta Wijaya",
+    "title": "K-Radar: 4D Radar Object Detection for Autonomous Driving in Various Weather Conditions",
+    "year": "2022",
+    "venue": "NeurIPS Datasets and Benchmarks",
+    "url": "https://arxiv.org/abs/2206.08171",
+    "note": "[正式论文](https://papers.neurips.cc/paper_files/paper/2022/file/185fdf627eaae2abab36205dcd19b817-Paper-Datasets_and_Benchmarks.pdf)。"
+  },
+  "radarize": {
+    "authors": "Emerson Sie; Xinyu Wu; Heyu Guo; Deepak Vasisht",
+    "title": "Radarize: Enhancing Radar SLAM with Generalizable Doppler-Based Odometry",
+    "year": "2024",
+    "venue": "ACM MobiSys",
+    "url": "https://doi.org/10.1145/3643832.3661871",
+    "note": "arXiv:2311.11260；[官方数据存档](https://zenodo.org/records/11093859)。"
+  },
+  "dino": {
+    "authors": "Gaoyue Zhou; Hengkai Pan; Yann LeCun; Lerrel Pinto",
+    "title": "DINO-WM: World Models on Pre-trained Visual Features enable Zero-shot Planning",
+    "year": "2024",
+    "venue": "arXiv 预印本；本文未另核实正式发表",
+    "url": "https://arxiv.org/abs/2411.04983",
+    "note": "在本文仅作方法连接，不把视觉实验当成雷达实验。"
+  },
+  "vjepa": {
+    "authors": "Mido Assran; Adrien Bardes; David Fan; Quentin Garrido; Russell Howes; Mojtaba Komeili; Matthew Muckley; Ammar Rizvi; Claire Roberts; Koustuv Sinha; Artem Zholus; Sergio Arnaud; Abha Gejji; Ada Martin; Francois Robert Hogan; Daniel Dugas; Piotr Bojanowski; Vasil Khalidov; Patrick Labatut; Francisco Massa; Marc Szafraniec; Kapil Krishnakumar; Yong Li; Xiaodong Ma; Sarath Chandar; Franziska Meier; Yann LeCun; Michael Rabbat; Nicolas Ballas",
+    "title": "V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning",
+    "year": "2025",
+    "venue": "arXiv 预印本；本文未另核实正式发表",
+    "url": "https://arxiv.org/abs/2506.09985",
+    "note": "在本文仅作方法连接，不把视觉实验当成雷达实验。"
+  },
+  "repos": {
+    "authors": "相关论文作者及机构",
+    "title": "官方代码与数据仓库查询快照",
+    "year": "2026-09-11",
+    "venue": "GitHub 公开 API、README 与作者项目链接",
+    "url": "https://github.com/RadarML/nrdk",
+    "note": "数值见本地 [GitHub 查询快照](附件/毫米波世界模型-2026-09-11/github-snapshot.json)；GRT 维护迁移说明见 [原仓库](https://github.com/WiseLabCMU/grt)，WaveVerse 示例边界见 [官方模拟器](https://github.com/penn-waves-lab/WaveVerse-Sim)。"
+  }
+}

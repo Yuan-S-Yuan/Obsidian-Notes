@@ -1,0 +1,3 @@
+@@ -218,1 +218,2 @@
+ 6. 普通 Transformer、传统检测/跟踪、一般相机—雷达融合、Beam Prediction/ISAC 和 NeRF/神经场，除非直接服务六板块，否则只记边界或排除，不扩充主表。
++7. 固定查询矩阵：雷达同义词（mmWave/millimeter-wave/FMCW/4D radar/RF）分别交叉生成式词（diffusion/DiT/flow matching）、GS 词（Gaussian Splatting/3DGS/4DGS）、语言与视觉语言词（LLM/agent/QA/VLM/CLIP/SigLIP）、具身词（robot/VLA/active perception/navigation/manipulation）及开放资源词（dataset/benchmark/simulator）；再交叉生成、重建、问答、动作等任务词。最近 60 天增量与 2023 年以来历史补漏并行，标题不含 mmWave 但正文使用 FMCW 的工作不得漏掉。

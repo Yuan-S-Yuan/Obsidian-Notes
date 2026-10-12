@@ -1,0 +1,339 @@
+GitHub - danijar/dreamerv3: Mastering Diverse Domains through World Models · GitHub
+Skip to content
+Navigation Menu
+Sign in
+Appearance settings
+Platform
+AI CODE CREATION
+GitHub Copilot
+Write better code with AI
+GitHub Copilot app
+Direct agents from issue to merge
+MCP Registry
+Integrate external tools
+DEVELOPER WORKFLOWS
+Actions
+Automate any workflow
+Codespaces
+Instant dev environments
+Issues
+Plan and track work
+Code Review
+Manage code changes
+Code Quality
+Enforce quality at merge
+APPLICATION SECURITY
+GitHub Advanced Security
+Find and fix vulnerabilities
+Code security
+Secure your code as you build
+Secret protection
+Stop leaks before they start
+EXPLORE
+Why GitHub
+Documentation
+Blog
+Changelog
+Marketplace
+View all features
+Solutions
+BY COMPANY SIZE
+Enterprises
+Small and medium teams
+Startups
+Nonprofits
+BY USE CASE
+App Modernization
+DevSecOps
+DevOps
+CI/CD
+View all use cases
+BY INDUSTRY
+Healthcare
+Financial services
+Manufacturing
+Government
+View all industries
+View all solutions
+Resources
+EXPLORE BY TOPIC
+AI
+Software Development
+DevOps
+Security
+View all topics
+EXPLORE BY TYPE
+Customer stories
+Events & webinars
+Ebooks & reports
+Business insights
+GitHub Skills
+SUPPORT & SERVICES
+Documentation
+Customer support
+Community forum
+Trust center
+Partners
+View all resources
+Open Source
+COMMUNITY
+GitHub Sponsors
+Fund open source developers
+PROGRAMS
+Security Lab
+Maintainer Community
+GitHub Stars
+Archive Program
+REPOSITORIES
+Topics
+Trending
+Collections
+Enterprise
+ENTERPRISE SOLUTIONS
+Enterprise platform
+AI-powered developer platform
+AVAILABLE ADD-ONS
+GitHub Advanced Security
+Enterprise-grade security features
+Copilot for Business
+Enterprise-grade AI features
+Premium Support
+Enterprise-grade 24/7 support
+Pricing
+Search
+/
+Sign in
+Sign up
+Appearance settings
+You signed in with another tab or window.
+Reload
+to refresh your session.
+You signed out in another tab or window.
+Reload
+to refresh your session.
+You switched accounts on another tab or window.
+Reload
+to refresh your session.
+Dismiss alert
+{{ message }}
+danijar
+/
+dreamerv3
+Public
+Notifications
+You must be signed in to change notification settings
+Fork
+611
+Star
+3.8k
+Code
+Issues
+38
+Pull requests
+13
+Actions
+Projects
+Security and quality
+0
+Insights
+Additional navigation options
+Code
+Issues
+Pull requests
+Actions
+Projects
+Security and quality
+Insights
+main
+Branches
+Tags
+Go to file
+Code
+Open more actions menu
+Latest commit
+History
+31 Commits
+31 Commits
+Folders and files
+Name
+Name
+Last commit message
+Last commit date
+dreamerv3
+dreamerv3
+embodied
+embodied
+scores
+scores
+.dockerignore
+.dockerignore
+.gitignore
+.gitignore
+Dockerfile
+Dockerfile
+LICENSE
+LICENSE
+README.md
+README.md
+baselines.yaml
+baselines.yaml
+entrypoint.sh
+entrypoint.sh
+plot.py
+plot.py
+requirements.txt
+requirements.txt
+setup.py
+setup.py
+View all files
+Repository files navigation
+README
+MIT license
+More
+items
+Mastering Diverse Domains through World Models
+A reimplementation of
+DreamerV3
+, a scalable and general reinforcement
+learning algorithm that masters a wide range of applications with fixed
+hyperparameters.
+If you find this code useful, please reference in your paper:
+@article{hafner2025dreamerv3,
+  title={Mastering diverse control tasks through world models},
+  author={Hafner, Danijar and Pasukonis, Jurgis and Ba, Jimmy and Lillicrap, Timothy},
+  journal={Nature},
+  pages={1--7},
+  year={2025},
+  publisher={Nature Publishing Group}
+}
+To learn more:
+Research paper
+Project website
+Twitter summary
+DreamerV3
+DreamerV3 learns a world model from experiences and uses it to train an actor
+critic policy from imagined trajectories. The world model encodes sensory
+inputs into categorical representations and predicts future representations and
+rewards given actions.
+DreamerV3 masters a wide range of domains with a fixed set of hyperparameters,
+outperforming specialized methods. Removing the need for tuning reduces the
+amount of expert knowledge and computational resources needed to apply
+reinforcement learning.
+Due to its robustness, DreamerV3 shows favorable scaling properties. Notably,
+using larger models consistently increases not only its final performance but
+also its data-efficiency. Increasing the number of gradient steps further
+increases data efficiency.
+Instructions
+The code has been tested on Linux and Mac and requires Python 3.11+.
+Docker
+You can either use the provided
+Dockerfile
+that contains instructions or
+follow the manual instructions below.
+Manual
+Install
+JAX
+and then the other dependencies:
+pip install -U -r requirements.txt
+Training script:
+python dreamerv3/main.py \
+  --logdir
+~
+/logdir/dreamer/{timestamp} \
+  --configs crafter \
+  --run.train_ratio 32
+To reproduce results, train on the desired task using the corresponding config,
+such as
+--configs atari --task atari_pong
+.
+View results:
+pip install -U scope
+python -m scope.viewer --basedir
+~
+/logdir --port 8000
+Scalar metrics are also writting as JSONL files.
+Tips
+All config options are listed in
+dreamerv3/configs.yaml
+and you can
+override them as flags from the command line.
+The
+debug
+config block reduces the network size, batch size, duration
+between logs, and so on for fast debugging (but does not learn a good model).
+By default, the code tries to run on GPU. You can switch to CPU or TPU using
+the
+--jax.platform cpu
+flag.
+You can use multiple config blocks that will override defaults in the
+order they are specified, for example
+--configs crafter size50m
+.
+By default, metrics are printed to the terminal, appended to a JSON lines
+file, and written as Scope summaries. Other outputs like WandB and
+TensorBoard can be enabled in the training script.
+If you get a
+Too many leaves for PyTreeDef
+error, it means you're
+reloading a checkpoint that is not compatible with the current config. This
+often happens when reusing an old logdir by accident.
+If you are getting CUDA errors, scroll up because the cause is often just an
+error that happened earlier, such as out of memory or incompatible JAX and
+CUDA versions. Try
+--batch_size 1
+to rule out an out of memory error.
+Many environments are included, some of which require installing additional
+packages. See the
+Dockerfile
+for reference.
+To continue stopped training runs, simply run the same command line again and
+make sure that the
+--logdir
+points to the same directory.
+Disclaimer
+This repository contains a reimplementation of DreamerV3 based on the open
+source DreamerV2 code base. It is unrelated to Google or DeepMind. The
+implementation has been tested to reproduce the official results on a range of
+environments.
+About
+Mastering Diverse Domains through World Models
+danijar.com/dreamerv3
+Topics
+artificial-intelligence
+general
+jax
+minecraft
+reinforcement-learning
+world-models
+Resources
+Readme
+MIT license
+Activity
+Stars
+3.8k
+stars
+Watchers
+37
+watching
+Forks
+611
+forks
+Report repository
+Releases
+Packages
+Used by
+Contributors
+Languages
+Footer
+© 2026 GitHub, Inc.
+Footer navigation
+Terms
+Privacy
+Security
+Status
+Community
+Docs
+Contact
+Manage cookies
+Do not share my personal information
+You can’t perform that action at this time.

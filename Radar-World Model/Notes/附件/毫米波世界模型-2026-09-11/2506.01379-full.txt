@@ -1,0 +1,911 @@
+ 
+ RadarSplat: Radar Gaussian Splatting for High-Fidelity Data Synthesis and 3D Reconstruction of Autonomous Driving Scenes 
+ Report GitHub Issue 
+ × 
+ Title: 
+ Content selection saved. Describe the issue below: 
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ arXiv is now an independent nonprofit! 
+ Learn more 
+ × 
+ Back to arXiv 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Abstract 
+ 1 Introduction 
+ 2 Related Works 
+ 2.1 Radiance Fields for Data Synthesis 
+ 2.2 LiDAR-Integrated Radiance Fields 
+ 2.3 Radar and Sonar-Integrated Data Synthesis 
+ 2.4 Radar Data Simulation and Synthesis 
+ 3 Methods 
+ 3.1 Radar Sensing Foundation 
+ 3.1.1 Radar Equation 
+ 3.1.2 Radar Noise Types 
+ 3.2 Multipath and Saturation Noise Detection 
+ 3.3 Modeling Multipath Effects 
+ 3.4 Denoising and Occupancy Map Pre-processing 
+ 3.5 Radar Gaussian Splatting 
+ 3.5.1 Rendering with Elevation Projection 
+ 3.5.2 Rendering with Azimuth Projection 
+ 3.5.3 Spectral Leakage Modeling 
+ 3.5.4 Final Radar Rendering 
+ 3.6 Training Losses 
+ 4 Experiments 
+ 4.1 Experimental Setup 
+ 4.2 Novel Radar View Rendering 
+ 4.3 Occupancy State Estimation 
+ 4.4 Ablation Studies 
+ 4.5 Adverse Weather and Lighting Conditions 
+ 5 Conclusion 
+ References 
+ 6 Radar Sensing Primer 
+ 6.1 Frequency Modulated Continuous Wave (FMCW) Radar 
+ 6.2 Spectral Leakage Modeling 
+ 6.3 Scanning Radar Details 
+ 7 Noise Detection, Denoising, and Occupancy Mapping 
+ 7.1 Multipath and Saturation Noise Detection 
+ 7.2 Denoising 
+ 7.3 Occupancy Mapping 
+ 8 RadarSplat Implementation Details 
+ 8.1 Input Format 
+ 8.2 RadarSplat 
+ 8.3 Training Configuration 
+ 8.4 Cartesian-to-spherical Gaussian Conversion 
+ 9 Evaluation Details and Extra Evaluation 
+ 9.1 Scene Reconstruction Evaluation 
+ 9.2 Scene-Separated Evaluation 
+ 9.3 Ablation Studies for Multipath Modeling on Scenes With and Without Multipath Reflections 
+ 9.4 Ablation Studies on Occupancy Maps 
+ 9.5 Ablation Studies on Initialized Gaussians 
+ 9.6 Additional Results 
+ 10 Limitations 
+ License: arXiv.org perpetual non-exclusive license
+arXiv:2506.01379v1 [cs.CV] 02 Jun 2025 
+ RadarSplat: Radar Gaussian Splatting for High-Fidelity Data Synthesis and 3D Reconstruction of Autonomous Driving Scenes 
+ Pou-Chun Kung
+ Skanda Harisha
+ Ram Vasudevan
+ Aline Eid
+ Katherine A. Skinner
+ Affiliation:  University of Michigan
+ Affiliation:  {pckung, skandah, ramv, alineeid, kskin}@umich.edu 
+ Abstract 
+ High-Fidelity 3D scene reconstruction plays a crucial role in autonomous driving by enabling novel data generation from existing datasets.
+This allows simulating safety-critical scenarios and augmenting training datasets without incurring further data collection costs.
+While recent advances in radiance fields have demonstrated promising results in 3D reconstruction and sensor data synthesis using cameras and LiDAR, their potential for radar remains largely unexplored.
+Radar is crucial for autonomous driving due to its robustness in adverse weather conditions like rain, fog, and snow, where optical sensors often struggle.
+Although the state-of-the-art radar-based neural representation shows promise for 3D driving scene reconstruction, it performs poorly in scenarios with significant radar noise, including receiver saturation and multipath reflection.
+Moreover, it is limited to synthesizing preprocessed, noise-excluded radar images, failing to address realistic radar data synthesis.
+To address these limitations, this paper proposes RadarSplat, which integrates Gaussian Splatting with novel radar noise modeling to enable realistic radar data synthesis and enhanced 3D reconstruction.
+Compared to the state-of-the-art, RadarSplat achieves superior radar image synthesis ( + 3.4 +3.4 PSNR / 2.6 × 2.6\times SSIM) and improved geometric reconstruction ( − 40 % -40\% RMSE / 1.5 × 1.5\times Accuracy), demonstrating its effectiveness in generating high-fidelity radar data and scene reconstruction. A project page is available at https://umautobots.github.io/radarsplat . 
+ Figure 1 : RadarSplat enables radar 2D-to-3D scene reconstruction, image synthesis, and occupancy estimation. RadarSplat outperforms the state-of-the-art neural rendering method  [ 6 ] both qualitatively and quantitatively while also enabling additional radar inverse rendering.
+ 1 Introduction 
+ Data-driven, learning-based methods have significantly advanced autonomous driving; however, acquiring suitable training data remains a substantial challenge.
+Real-world data collection to train models is time-consuming and prohibitively expensive, while developing realistic sensor simulations during real-world driving scenarios is hindered by the persistent simulation-to-reality gap. 
+ Recent advances in 3D scene reconstruction using neural radiance field (NeRF) and Gaussian Splatting (GS) enabled closed-loop simulation  [ 58 ] and synthetic data generation  [ 50 , 28 , 34 ] , which are critical for enhancing data-driven autonomous driving systems. While radar is an essential sensor for modern autonomous vehicles, most existing 3D scene reconstruction and data synthesis methods focus exclusively on cameras and LiDAR  [ 38 , 50 , 62 ] , leaving radar’s potential largely unexplored. Radar can enable weather-resilient SLAM  [ 21 , 7 , 18 ] , localization  [ 1 , 40 , 31 ] and perception  [ 39 , 47 , 32 ] , and can boost performance for multimodal perception tasks  [ 24 , 17 , 60 , 48 , 51 ] . 
+ Recently, DART  [ 23 ] achieved realistic data synthesis of range-Doppler radar signals using a NeRF.
+However, dense range-Doppler images are uncommon in radar systems for autonomous driving.
+In contrast, Radar Fields  [ 6 ] designed a NeRF-based approach for 3D reconstruction and novel view synthesis using scanning radar images, which are widely used in autonomous driving research  [ 3 , 8 , 47 , 29 , 30 ] .
+While Radar Fields demonstrates encouraging results, due to the lack of noise modeling, it can only synthesize preprocessed, noise-excluded radar images, making realistic radar data synthesis still a challenging problem. 
+ This work proposes a GS-based framework for radar with noise detection and modeling.
+The proposed radar rendering formulation integrates azimuth and elevation antenna gain and accounts for spectral leakage to model the blurred radar range measurement.
+The radar noises are handled by view-dependent noise probability and periodic modeling.
+This enables more realistic radar image synthesis and improved 3D geometry estimation compared to   [ 6 ] , as shown in Figure  1 .
+The key contributions of this paper are: 
+ • 
+ The first 3D Gaussian Splatting formulation for radar in autonomous driving. 
+ • 
+ High-fidelity radar data synthesis that incorporates modeling of multipath effects and noises. 
+ • 
+ Efficient radar noise detection and a denoising method that improves signal clarity and occupancy estimation. 
+ • 
+ Radar inverse rendering that disentangles the real target, noise, and multipath effects from noisy radar images. 
+ Figure 2 : System Overview. RadarSplat takes radar images and poses as input. The preprocessing step includes noise detection and initial occupancy mapping. The multipath source map and Gaussian splat reconstruct the 3D scene and model multipath effects for novel view synthesis. 
+ 2 Related Works 
+ 2.1 Radiance Fields for Data Synthesis 
+ Radiance field methods have opened a new era of high-fidelity reconstruction and novel view synthesis using cameras. NeRF [ 37 ] first introduced an implicit neural scene representation and image rendering approach. This work was soon extended to autonomous driving scenes for data synthesis and closed-loop simulation  [ 38 , 54 , 57 , 58 ] . 
+ More recently, Gaussian Splatting (GS)  [ 27 ] replaced the implicit neural network with explicit 3D Gaussians for scene representation, offering faster and more accurate reconstruction and data synthesis. GS has also been adapted for autonomous driving applications  [ 11 , 56 , 62 ] , facilitating the generation of high-quality autonomous driving data. 
+ 2.2 LiDAR-Integrated Radiance Fields 
+ While cameras are the primary sensors used by radiance field methods, other sensors have also been incorporated to improve the synthesis of sensor data. Several studies have explored radiance fields with LiDAR/depth measurement  [ 49 , 22 , 53 , 61 , 25 , 33 , 55 ] .
+Recent research on LiDAR-camera integration  [ 44 , 9 , 50 ] has shown that using LiDAR measurements helps improve 3D scene reconstruction and leads to better image rendering.
+LiDAR-integrated GS methods have also been introduced  [ 10 , 26 , 59 , 20 , 13 , 34 ] , combining the strengths of GS for more accurate scene reconstruction and data synthesis. 
+ 2.3 Radar and Sonar-Integrated Data Synthesis 
+ In addition to cameras and LiDAR, researchers have explored integrating non-optical sensors such as radar and sonar into NeRF/GS. Unlike optical sensors that provide images or point clouds, radar and sonar produce range-power images, requiring redesigned sensor models for rendering.
+Sonar NeRF/GS methods  [ 41 , 43 , 46 ] have been developed for 3D reconstruction in underwater environments. More recently, Z-Splat  [ 42 ] introduced a camera-sonar fusion GS approach to enhance indoor scene reconstruction. 
+ On the other hand, most radar-based NeRF methods  [ 35 , 14 , 36 , 16 ] focus on 3D reconstruction using synthetic aperture radar (SAR). These methods require a specific sensor trajectory (usually linear or circle) to simulate a much larger antenna for high-resolution imaging. This limits their applicability to satellites or aircraft, making them unsuitable for automotive use. Recently,  [ 52 ] proposed weather radar forecasting with a Gaussian representation, but their method approximates the radar model through camera image projection, and is not designed for scene reconstruction and data synthesis.
+DART  [ 23 ] introduced a NeRF-based method using a TI MIMO radar, showing promising results for scene reconstruction and novel view synthesis in indoor, room-scale environments. However, it requires a range-Doppler image, which is not available from radars commonly used in autonomous driving. 
+ Radar Fields  [ 6 ] , the work closest to ours, proposes a NeRF-based method for scanning radar, achieving promising scene reconstruction and radar image rendering.
+However, it does not model the impact of radar noise, making the method unreliable in high-noise conditions, which are common in real-world autonomous driving. Additionally, its training data is denoised using a dynamic threshold, preventing the model from accurately simulating noise in synthetic radar images. This limitation reduces the accuracy of radar data synthesis. In contrast, we introduce noise decomposition and modeling to improve occupancy estimation and enable noise synthesis from novel views. 
+ 2.4 Radar Data Simulation and Synthesis 
+ Simulating radar measurements has long been of interest. The most accurate method uses electromagnetic full-wave solvers, but iteratively solving Maxwell’s equations is computationally expensive. To save time and resources, researchers have developed model-based simulations using physics-driven environmental models and ray tracing  [ 12 , 19 , 2 ] .
+While these simulators capture complex radar phenomena such as occlusion, path loss, and multipath effects, they rely on manually defined scenes, limiting realism. Additionally, data-driven methods reconstruct real-world scenes from sensor data  [ 15 ] , but typically produce sparse radar points based on constant false alarm rate (CFAR) detection  [ 45 ] . In contrast, the proposed method synthesizes dense, high-fidelity radar images without information loss. 
+ 3 Methods 
+ This section first introduces the radar sensing equation and common noise types in radar images (Sec.  3.1 ).
+Figure  2 provides an overview of our pipeline. To account for radar noise, we propose a noise detection method (Sec.  3.2 ) and model multipath effects by identifying their sources, enabling recovery in novel view rendering (Sec.  3.3 ).
+Based on noise detection, we develop a radar denoising approach for noise-free occupancy mapping, serving as a supervisory signal for RadarSplat (Sec.  3.4 ).
+For scene reconstruction, we present a radar model that renders radar images from 3D Gaussians based on radar physics (Sec.  3.5 ).
+Finally, we define the RadarSplat training loss (Sec.  3.6 ). 
+ 3.1 Radar Sensing Foundation 
+ 3.1.1 Radar Equation 
+ A radar image is comprised of multiple range-power signals captured from different azimuth angles.
+In a range-power signal, the received power P r ​ ( n ) P_{r}(n) at bin n n with range R n R_{n} is determined by the radar equation  [ 5 ] : 
+ P r ​ ( n ) = P t ​ G 2 ​ λ 2 ​ σ ( 4 ​ π ) 3 ​ R n 4 ​ L , P_{r}(n)=\frac{P_{t}G^{2}\lambda^{2}\sigma}{(4\pi)^{3}R_{n}^{4}L}, 
+ (1) 
+ where P t P_{t} is the radar peak transmit power, G G is the antenna gain, λ \lambda is the wavelength, L L represents system and propagation loss, and σ \sigma is the total radar cross-section of objects within the radar wave at range R n R_{n} . 
+ Figure 3 : Three types of radar noise of scanning radar highlighted in a raw radar image in polar space (bottom) and Cartesian space (top). The source and ghost reflections of multipath effects are highlighted with red and orange boxes.
+ 3.1.2 Radar Noise Types 
+ Figure   3 illustrates three common radar noises.
+ Multipath effects (red)
+occur when radar signals reflect off multiple surfaces before reaching the receiver, causing multiple echoes to arrive at different times. This results in periodic ghost targets appearing behind real targets.
+ Receiver saturation (green)
+occurs when a strong signal return overwhelms the radar receiver, causing signal distortion and resulting in a uniform power offset in radar images.
+ Speckle noise (yellow)
+is a granular interference pattern that appears in radar images due to the coherent nature of radar signals, appearing as weak background noise. 
+ Figure 4 : Range-power signal and its FFT of a radar azimuth beam with multipath effects. The constant and peak magnitude in the FFT results are used for noise detection and denoising. 
+ Figure 5 : Multipath modeling and denoising. The multipath effect is modeled by peak frequency and source power reflection and attenuation. The denoising method removes ghost detection of saturation and multipath effects, and the denoised image is used to construct an occupancy map to guide RadarSplat training. Note that the denoising is apply to both detected saturated and multipath beams. 
+ 3.2 Multipath and Saturation Noise Detection 
+ Unlike   [ 6 ] , which removes noise using a dynamic threshold that does not adapt to the radar equation, we instead detect and model radar noise to synthesize more realistic radar images. We adopt a noise detection method based on the Fast Fourier Transform (FFT), as in Figure  4 . First, we apply FFT to all azimuth beams: 
+ X ⁡ [ k ] = ℱ ⁡ { x ⁡ [ n ] } = ∑ n = 0 N − 1 x ⁡ [ n ] ​ e − j ​ 2 ​ π N ​ k ​ n , X[k]=\mathcal{F}\{x[n]\}=\sum_{n=0}^{N-1}x[n]e^{-j\frac{2\pi}{N}kn}, 
+ (2) 
+ where x ⁡ [ n ] x[n] represents the range-power signal from a row in a radar image, and n n is the range bin index with a total of N N bins. X ⁡ [ k ] X[k] is the frequency domain output from the discrete Fourier transform, with k k as the frequency index. 
+ Receiver Saturation . A beam experiencing receiver saturation typically exhibits a uniform radar power offset across all ranges. This uniform power distribution results in a constant term in the frequency domain. Based on this observation, we define a constant ratio value, 𝒞 \mathcal{C} : 
+ 𝒞 = | X ⁡ [ 0 ] | ∑ k = 1 N − 1 | X ⁡ [ k ] | \mathcal{C}=\frac{|X[0]|}{\sum_{k=1}^{N-1}|X[k]|} 
+ (3) 
+ Beams with 𝒞 > 𝒞 t ​ h \mathcal{C}>\mathcal{C}_{th} are classified as saturation beams, Θ s ​ a ​ t \Theta_{sat} , where C t ​ h C_{th} is an experimentally determined magnitude threshold. 
+ Multipath Effects . Multipath noise appears as a fixed periodic pattern in a radar beam. This periodic power pattern contributes to a significant amplitude peak in the frequency domain (Figure  4 ). Based on this observation, we identify the significant frequency with index k m k_{m} that has maximum magnitude.
+Beams with magnitude | X ⁡ [ k m ] | > A t ​ h |X[k_{m}]|>A_{th} and a constant value ratio 𝒞 > 𝒞 ′ t ​ h \mathcal{C}>\mathcal{C^{\prime}}_{th} are classified as multipath beams, Θ m ​ u ​ l ​ t ​ i \Theta_{multi} . A t ​ h ​  and  ​ C t ​ h ′ A_{th}\text{ and }C^{\prime}_{th} are experimentally determined magnitude thresholds. Note that since multipath typically occurs alongside saturation beams, we use a relaxed criteria 𝒞 ′ t ​ h \mathcal{C^{\prime}}_{th} to reduce false positive multipath detection. The azimuth angles of detected noisy beams, Θ s ​ a ​ t \Theta_{sat} and Θ m ​ u ​ l ​ t ​ i \Theta_{multi} , are saved for later use in multipath modeling and occupancy mapping. 
+ 3.3 Modeling Multipath Effects 
+ After detecting the multipath beams, we aim to model the noise source by estimating its position, reflectivity, and power attenuation, allowing us to simulate multipath effects from novel views. Figure  5 illustrates our proposed pipeline for noise source modeling. First, the source distance d m d_{m} is determined from the peak frequency index, k m k_{m} : 
+ f m = k m N ​ Δ ​ r (1/m) f_{m}=\frac{k_{m}}{N\Delta r}\quad\text{(1/m)} 
+ (4) 
+ d m = 1 / f m (m) d_{m}=1/f_{m}\quad\text{(m)} 
+ (5) 
+ where Δ ​ r \Delta r is range resolution.
+With known azimuth angle θ m ∈ Θ m ​ u ​ l ​ t ​ i \theta_{m}\in\Theta_{multi} , distance d m d_{m} , and radar pose 𝒯 \mathcal{T} , we can get the multipath source location, μ \mu , activated view angle, θ v ​ i ​ e ​ w \theta_{view} , and range, r v ​ i ​ e ​ w r_{view} . Therefore, a rough multipath signal reconstruction can be obtained by performing an inverse Fourier Transform with magnitude | X ⁡ [ k m ] | |X[k_{m}]| and phase ∠ ​ X ​ [ k m ] \angle X[k_{m}] : 
+ x m ​ [ n ] = 1 N ​ | X ⁡ [ k m ] | ​ cos ⁡ ( 2 ​ π N ​ k m ​ n + ∠ ​ X ​ [ k m ] ) x_{\text{m}}[n]=\frac{1}{N}|X[k_{m}]|\cos\left(\frac{2\pi}{N}k_{m}n+\angle X[k_{m}]\right) 
+ (6) 
+ To further reconstruct multipath effects from novel views, we then define the power reflection, A m A_{m} , and exponential attenuation rate, γ m \gamma_{m} , of the source, so that the multipath effect is represented as: 
+ x m ′ ​ [ n ] = A m ​ e − γ m ​ n ​ x m ​ [ n ] x^{\prime}_{m}[n]=A_{m}e^{-\gamma_{m}n}x_{m}[n] 
+ (7) 
+ A m A_{m} and γ m \gamma_{m} can be estimated by fitting raw data, x ⁡ [ n ] x[n] , with least squares.
+Finally, the map of multipath sources is stored as: 
+ ℳ = { ℳ i : ( μ i , θ v ​ i ​ e ​ w i , r v ​ i ​ e ​ w i , A m i , γ m i ) | i = 1 , … , l } . \mathbf{\mathcal{M}}=\{\mathcal{M}_{i}:(\mu^{i},\theta_{view}^{i},r_{view}^{i},A_{m}^{i},\gamma_{m}^{i})\ |i=1,...,l\}. 
+ (8) 
+ When rendering from novel viewpoints, 𝒯 n ​ o ​ v ​ e ​ l \mathcal{T}_{novel} , we compare the new view angle and distance differences, Δ ​ r v ​ i ​ e ​ w \Delta r_{view} and Δ ​ θ v ​ i ​ e ​ w \Delta\mathcal{\theta}_{view} , to determine if multipath effects are present. If Δ ​ r v ​ i ​ e ​ w < r t ​ h \Delta r_{view}<r_{th} and Δ ​ θ v ​ i ​ e ​ w < θ t ​ h \Delta\mathcal{\theta}_{view}<\theta_{th} , we reconstruct multipath effects x m ′ ​ [ n ] x^{\prime}_{m}[n] from the novel view using the updated d m d_{m} and Eq.  4 - 7 , where r t ​ h ​  and  ​ θ t ​ h r_{th}\text{ and }\theta_{th} are experimental thresholds.
+The multipath rendering is denoted as Ψ \Psi , where the multipath image from a given view 𝒯 \mathcal{T} is expressed as I ℳ = Ψ ⁡ ( ℳ , 𝒯 ) I_{\mathcal{M}}=\Psi(\mathcal{M},\mathcal{T}) . 
+ 3.4 Denoising and Occupancy Map Pre-processing 
+ Following Radar Fields  [ 6 ] , we use an initial estimated occupancy map to guide training, which helps to disentangle noise and real objects in radar images. We propose a denoising algorithm that removes noise across detected noisy azimuth angles, θ n ​ o ​ i ​ s ​ e ∈ Θ s ​ a ​ t ∪ Θ m ​ u ​ l ​ t ​ i \theta_{noise}\in\Theta_{sat}\cup\Theta_{multi} , identified in Sec.  3.2 . The process involves Gaussian smoothing of the raw signal, identifying the distance with the maximum magnitude, and searching the decay region to generate a noise-free mask. The denoising process is illustrated in Figure  5 , with the pseudo-code provided in the supplementary material.
+Figure  6 shows qualitative results of our proposed denoising method. Our method produces a clear denoised image, whereas Radar Fields struggles with multipath effects. The denoised image is then used to generate an initial occupancy map following   [ 6 ] . The denoised image and occupancy map are shown in Figure  6 . 
+ Figure 6 : Our proposed radar image denoising method preserves rich information while remaining robust to multipath effects. In contrast, the dynamic threshold approach used in  [ 6 ] struggles with multipath scenarios that include strong power returns. The remaining low-power speckle noise in the denoised image is later removed by binary occupancy mapping. 
+ 3.5 Radar Gaussian Splatting 
+ We represent the scene as a set of 3D Gaussians following  [ 27 ] . The model 𝒢 \mathcal{G} has N N Gaussians, and each Gaussian is composed of the mean, μ \mu , rotation quaternion, q q , scaling vector, S S , and radar power return ratio, σ \sigma , which is the radar cross-section (RCS) value when a Gaussian represents a real object rather than noise: 
+ 𝒢 = { G i : ( μ i , q i , S i , σ i ) | i = 1 , … , N } . \mathcal{G}=\{G_{i}:(\mu_{i},q_{i},S_{i},\sigma_{i})\ |i=1,...,N\}. 
+ (9) 
+ Prior work  [ 6 ] strictly defines the power return ratio as the RCS value, σ i = α i ⋅ ρ i \sigma_{i}=\alpha_{i}\cdot\rho_{i} , which fails to account for radar noise, where α i \alpha_{i} represents occupancy probability and ρ i \rho_{i} represents reflectance. Instead, we compute the power return ratio, σ i \sigma_{i} , by considering an additional noise probability term, η i \eta_{i} : 
+ σ i = ρ i ⋅ min ⁡ ( α i + η i , 1 ) \sigma_{i}=\rho_{i}\cdot\min(\alpha_{i}+\eta_{i},1) 
+ (10) 
+ To account for view dependency, the reflectivity is defined by spherical harmonics (SH) dependent on the view angle: ρ i = S ​ H ​ ( θ v ​ i ​ e ​ w ) \rho_{i}=SH(\theta_{view}) . Additionally, a regularization loss term is designed to make α i \alpha_{i} and η i \eta_{i} sum to one. 
+ Next, we introduce our rendering pipeline, which incorporates elevation and azimuth projection along with spectral leakage modeling. An overview illustration is provided in Figure 6 of the supplementary material. 
+ 3.5.1 Rendering with Elevation Projection 
+ To render radar images in polar space, we first convert all Gaussians into spherical coordinates ( r i , θ i , ϕ i ) = F ⁡ ( x i , y i , z i ) (r_{i},\theta_{i},\phi_{i})=F(x_{i},y_{i},z_{i}) , following   [ 34 ] . To obtain the radar image, a 3D-to-2D Gaussian projection is applied to the ϕ \phi -axis. The rasterization step used in  [ 27 ] is simplified by accumulating the weighted power return ratio, σ \sigma , for all Gaussians having the same r r and θ \theta . σ \sigma is weighted by the radar elevation antenna gain profile, G ϕ G_{\phi} . The rendering equation is defined as: 
+ P r ​ ( θ , n ) = ∑ ϕ i i P t ⋅ G ​ ( ϕ i ) 2 ⋅ σ i ( 4 ​ π ) 3 ​ R n 4 P_{r}(\theta,n)=\sum_{\phi_{i}}^{i}\frac{P_{t}\cdot G(\phi_{i})^{2}\cdot\sigma_{i}}{(4\pi)^{3}R_{n}^{4}} 
+ (11) 
+ Note that the wavelength, λ \lambda , and the general loss factor, L L , in Eq.  1 are ignored here since they are both constants.
+After the projection, we obtain an intermediate rendering, I E ​ l ​ e ​ v I_{Elev} . 
+ 3.5.2 Rendering with Azimuth Projection 
+ Radar typically has a wide beamwidth; in our experiments, the scanning radar covers 1.8 ∘ 1.8^{\circ} in azimuth with a 0.9 ∘ 0.9^{\circ} scanning resolution. To address this, we define a scaling factor, Q Q , along the image height ( θ \theta -axis). Given a ground truth image of size H × W H\times W , we render polar images with an intermediate azimuth resolution, H ​ Q HQ , using elevation projection, ensuring I E ​ l ​ e ​ v ∈ ℝ H ​ Q × W I_{Elev}\in\mathbb{R}^{HQ\times W} . Azimuth projection is then applied via a 1D convolution along the azimuth axis with kernel size 2 ​ Q 2Q and stride size Q Q , and a kernel weighted by the azimuth antenna profile, G θ ​ ( θ ) G_{\theta}(\theta) , producing the output image I A ​ z ​ i ∈ ℝ H × W I_{Azi}\in{\mathbb{R}^{H\times W}} . 
+ Figure 7 : Modeling spectral leakage in the radar-power signal. (a) Ideal range FFT. (b) Practical range FFT with spectral leakage. (c) Practical range FFT sharpened by a Hamming window. (d) Proposed Gaussian approximation for Hamming-window-sharpened FFT. 
+ 3.5.3 Spectral Leakage Modeling 
+ Radar range measurements are usually blurry due to spectral leakage. The spectral leakage is due to finite-time sampling of received signals.
+We use a Gaussian distribution to approximate the blurred effect, as shown in Figure  15 . More details about the spectral leakage modeling are provided in supplemental materials. 
+ 3.5.4 Final Radar Rendering 
+ Details
+Finally, the complete radar rendering process is denoted as Π \Pi . The radar image is obtained by σ \sigma -rendering, given by I σ = Π σ ​ ( 𝒢 , 𝒯 ) I_{\sigma}=\Pi_{\sigma}(\mathcal{G},\mathcal{T}) . The occupancy state is derived via α \alpha -rendering by replacing σ \sigma in Eq.  11 with α \alpha , expressed as I α = Π α ​ ( 𝒢 , 𝒯 ) I_{\alpha}=\Pi_{\alpha}(\mathcal{G},\mathcal{T}) . The radar inverse rendering process decomposes the noise-free image I t ​ a ​ r ​ g ​ e ​ t I_{target} and the noisy image I n ​ o ​ i ​ s ​ e I_{noise} through ρ ​ α \rho\alpha -rendering, Π ρ ​ α \Pi_{\rho\alpha} , and ρ ​ η \rho\eta -rendering, Π ρ ​ η \Pi_{\rho\eta} . 
+ 3.6 Training Losses 
+ The total loss to train the 3D Gaussian scene representation is as follows: 
+ ℒ = λ 1 ​ ℒ l ​ 1 + λ 2 ​ ℒ s ​ s ​ i ​ m + λ 3 ​ ℒ o ​ c ​ c + λ 4 ​ ℒ s ​ i ​ z ​ e + λ 5 ​ ℒ r ​ e ​ g \begin{split}\mathcal{L}=\lambda_{1}\mathcal{L}_{l1}+\lambda_{2}\mathcal{L}_{ssim}+\lambda_{3}\mathcal{L}_{occ}\\
++\lambda_{4}\mathcal{L}_{size}+\lambda_{5}\mathcal{L}_{reg}\end{split} 
+ (12) 
+ The ℒ l ​ 1 \mathcal{L}_{l1} and ℒ s ​ s ​ i ​ m \mathcal{L}_{ssim} components represent the L1 error and SSIM score between the rendered image I r ​ e ​ n ​ d ​ e ​ r I_{render} and ground truth radar image I g ​ t I_{gt} . Additionally, ℒ o ​ c ​ c \mathcal{L}_{occ} corresponds to the L1 error between the rendered occupancy state I α I_{\alpha} output by RadarSplat and the initial occupancy map I o ​ c ​ c I_{occ} estimated in the preprocessing step to aid in training. λ i \lambda_{i} are weights for different loss terms. 
+ To refine the model, we introduce two regularization losses. ℒ s ​ i ​ z ​ e \mathcal{L}_{size} constrains Gaussians to have a maximum size, s m ​ a ​ x s_{max} , to prevent distortions from the first-order Taylor approximation in the Cartesian-to-Spherical transformation.
+In addition, ℒ r ​ e ​ g \mathcal{L}_{reg} is defined as ℒ r ​ e ​ g = ReLU ​ ( α + η − 1 ) \mathcal{L}_{reg}=\text{ReLU}(\alpha+\eta-1) 
+to ensure that the sum of the occupancy and noise probability is smaller than one. 
+ 4 Experiments 
+ 4.1 Experimental Setup 
+ We train and test our proposed RadarSplat on the public Boreas Dataset  [ 8 ] , which includes a Navtech 360 ∘ 360^{\circ} CIR304-H scanning radar, a 128-beam LiDAR, and ground truth poses from a GNSS/IMU sensor. Following  [ 6 ] , we select every 5 frames as the test frame to create a train-test split.
+We selected 13 driving sequences, comprising 7 sunny, 2 night, 2 rainy, and 2 snowy scenes.
+Each selected sequence has > 10 >10 seconds duration, which contains more than 40 radar frames. 
+ Method 
+ Image Synthesis 
+ Scene Reconstruction 
+ PSNR ↑ \uparrow 
+ SSIM ↑ \uparrow 
+ LPIPS ↓ \downarrow 
+ RMSE ↓ \downarrow 
+ R-CD. ↓ \downarrow 
+ Acc. ↑ \uparrow 
+ Radar Fields 
+ 22.66 
+ 0.20 
+ 0.60 
+ 3.03 
+ 0.29 
+ 0.59 
+ Ours 
+ 26.06 
+ 0.51 
+ 0.37 
+ 1.81 
+ 0.04 
+ 0.91 
+ Table 1 : Image synthesis and geometry reconstruction evaluation on Boreas dataset  [ 8 ] . Image synthesis is evaluated from unseen views, and geometry reconstruction is evaluated against the LiDAR map. Two snowy scenes are excluded from geometry evaluation due to LiDAR inaccuracy. 
+ 4.2 Novel Radar View Rendering 
+ We evaluate the synthetic radar image quality with common image rendering metrics, including PSNR, LPIPS, and SSIM. The quantitative evaluation is shown in Table  1 . With the correct noise modeling and rendering, our proposed method outperforms state-of-the-art, Radar Fields, by + 3.4 +3.4 PSNR and achieves more than 2.6 × 2.6\times better in SSIM score.
+Figure  8 shows the qualitative radar rendering results. Our method accurately renders noise and multipath effects, producing more realistic synthetic radar data. In contrast, Radar Fields fails to model the noise, resulting in noticeable performance degradation. We further demonstrate radar inverse rendering in Figure  9 . RadarSplat can decompose radar images into different sources.
+The radar image rendering speed reaches 4.5 FPS on an NVIDIA A6000 GPU. 
+ Figure 8 : 
+Radar image rendering.
+Our method better synthesizes multipath and noise effects compared to the baseline. 
+ Figure 9 : Radar inverse rendering for radar image decomposition. Our method can disentangle real target render, multipath effect, and other noises (mainly speckle noise and receiver saturation) from radar images. 
+ 4.3 Occupancy State Estimation 
+ While reconstructing noise in the scene, RadarSplat still supports accurate occupancy state estimation by decoupling the occupancy and noise probability from the power return ratio of the Gaussians. To assess the quality of occupancy estimation, we report the RMSE, Relative Chamfer Distance (R-CD), and Accuracy.
+Accuracy is computed using a 0.5 m threshold. Ground truth geometry is obtained from the LiDAR point cloud map, which is cropped according to the radar field of view. The point cloud is then projected onto a 2D BEV point cloud for evaluation, following  [ 6 ] . For the Radar Fields occupancy estimation, we follow the original implementation, integrating occupancy along the elevation axis. For RadarSplat, we use the rendered I o ​ c ​ c I_{occ} as the final occupancy estimation. A 0.5 probability threshold is then applied to the output of both RadarSplat and Radar Fields to generate the final occupancy map for evaluation. 
+ Figure 10 : Occupancy estimation.
+Our method provides clear and noise-free occupancy estimation compared to the baseline. 
+ Figure 11 : Comparison of 3D reconstructions from our proposed method RadarSplat and Radar Fields  [ 6 ] . Our method exhibits greater robustness to noise by leveraging multipath modeling and noise probability estimation, which Radar Fields struggles with. 
+ The quantitative evaluation is presented in Table  1 , alongside the qualitative comparison shown in Figure  10 . The proposed method outperforms Radar Fields across all metrics, achieving better reconstruction by reducing RMSE by 1.22 m and improving accuracy more than 1.5 × 1.5\times compared to Radar Fields. We found that Radar Fields can be significantly affected by severe multipath effects, leading to ghost artifacts behind the wall. Also, it provides blurry occupancy estimations due to saturation and speckle noise. While Radar Fields mitigates most noise using a dynamic threshold during preprocessing and applies Bayesian grid mapping to generate the occupancy grid map, the simple dynamic threshold appears insufficient to effectively handle radar noise in challenging conditions. 
+ In addition, we provide qualitative 3D scene reconstruction results in Figure  11 . The results indicate that RadarSplat achieves accurate 3D reconstruction similar to LiDAR, by taking only 2D noisy radar images as input. 
+ 4.4 Ablation Studies 
+ Image Synthesis 
+ PSNR ↑ \uparrow 
+ SSIM ↑ \uparrow 
+ LPIPS ↓ \downarrow 
+ RadarSplat 
+ w/o Noise Prob. 
+ 23.52 
+ 0.23 
+ 0.59 
+ w/o Multipath 
+ 25.95 
+ 0.50 
+ 0.38 
+ Full Method 
+ 26.06 
+ 0.51 
+ 0.37 
+ Table 2 : Ablation studies on image synthesis. 
+ Scene Reconstruction 
+ RMSE ↓ \downarrow 
+ R-CD ↓ \downarrow 
+ Acc. ↑ \uparrow 
+ Init Occ. Map 
+ Radar Fields 
+ 3.40 
+ 0.12 
+ 0.90 
+ Proposed 
+ 1.81 
+ 0.04 
+ 0.90 
+ RadarSplat 
+ w/o Occ. Map 
+ 1.86 
+ 0.23 
+ 0.30 
+ w/o Spectral Leakage 
+ 2.05 
+ 0.05 
+ 0.90 
+ Full Method 
+ 1.81 
+ 0.04 
+ 0.91 
+ Table 3 : Ablation studies on scene reconstruction. 
+ Table  2 presents the results of our ablation study on image synthesis. We disable multipath modeling (Sec.  3.3 ) and noise probability (Sec.  3.5 ), which are key features we propose for more realistic rendering. We found that disentangling occupancy and noise probability has a significant impact on radar image synthesis, as speckle noise and receiver saturation frequently occur in radar images. While multipath modeling also improves rendering quality, its quantitative impact is less pronounced compared to noise probability due to the lower frequency of multipath effects. However, in frames with severe multipath interference, it provides substantial qualitative improvements (Figure  12 ). 
+ Figure 12 : Ablation studies on image synthesis. RadarSplat fails to model multipath effects when disabling
+the proposed multipath modeling.
+RadarSplat also fails to model other noises when disabling the proposed noise probability. 
+ Table  3 presents the results of our ablation study on scene reconstruction.
+In this study, we compare with results with and without spectral leakage modeling (Sec.  3.5.3 ) and occupancy map supervision. we also compare the quality of proposed and existing occupancy map.
+Our findings indicate that the proposed occupancy map significantly reduces RMSE by nearly 2 × 2\times , as occupancy mapping with a dynamic threshold and a Bayesian grid map alone is insufficient to handle severe radar noise. Also, the occupancy map supervision improves 3 × 3\times RadarSplat reconstruction accuracy.
+On the other hand, spectral leakage modeling also reduce about 0.2 0.2 RMSE. This is expected since the Gaussian variance σ w \sigma_{w} derived from the radar we use is about 0.17 0.17 m. 
+ 4.5 Adverse Weather and Lighting Conditions 
+ To further demonstrate the robustness of RadarSplat under various weather conditions, Figure  13 illustrates novel view rendering and occupancy maps in snow, rain, and nighttime scenarios. In the snow scene, the LiDAR point cloud exhibits significant artifacts caused by snowfall. In the rain and night scenes, the camera is either blurred due to raindrops or has limited visibility due to low illumination. However, the radar data remains unaffected by these extreme conditions, and the proposed RadarSplat continues to provide robust occupancy map estimations. 
+ Figure 13 : Robust radar occupancy estimation in extreme conditions, where either the LiDAR or camera sensor is degraded. 
+ 5 Conclusion 
+ We propose RadarSplat, a Gaussian Splatting method for realistic radar image rendering and accurate occupancy prediction. We take advantage of GS for better rendering quality and present a rendering process that takes radar’s unique physical properties into account. Furthermore, we propose a novel noise detection and removal method. In addition, the different types of noise are modeled in a Gaussian primitive and multipath source maps. This enables radar inverse rendering for radar signal decomposition, high-fidelity radar data synthesis, and robust noise-free occupancy prediction. The proposed RadarSplat outperforms the state-of-the-art in both image synthesis and scene reconstruction in both qualitative and quantitative evaluation. We also demonstrate high-quality radar 3D reconstruction with similar performance to LiDAR. 
+ Limitations. The current method only works in static scenes. We plan to extend this work to dynamic scenes, similar to [ 62 , 56 ] , in the future. 
+ References 
+ [1] 
+Daniel Adolfsson, Martin Magnusson, Anas Alhashimi, Achim J Lilienthal, and Henrik Andreasson.
+ Lidar-level localization with radar? the cfear approach to accurate, fast, and robust large-scale radar odometry in diverse environments.
+ IEEE Transactions on robotics , 39(2):1476–1495, 2022.
+ [2] 
+Stefan Auer, Richard Bamler, and Peter Reinartz.
+ Raysar-3d sar simulator: Now open source.
+ In 2016 IEEE International Geoscience and Remote Sensing Symposium (IGARSS) , pages 6730–6733. IEEE, 2016.
+ [3] 
+Dan Barnes, Matthew Gadd, Paul Murcutt, Paul Newman, and Ingmar Posner.
+ The oxford radar robotcar dataset: A radar extension to the oxford robotcar dataset.
+ In 2020 IEEE international conference on robotics and automation (ICRA) , pages 6433–6438. IEEE, 2020.
+ [4] 
+Donald E Barrick.
+ FM/CW radar signals and digital processing .
+ Environmental Research Laboratories, 1973.
+ [5] 
+David Knox Barton.
+ Radar equations for modern radar .
+ Artech House, 2013.
+ [6] 
+David Borts, Erich Liang, Tim Broedermann, Andrea Ramazzina, Stefanie Walz, Edoardo Palladin, Jipeng Sun, David Brueggemann, Christos Sakaridis, Luc Van Gool, et al.
+ Radar fields: Frequency-space neural scene representations for fmcw radar.
+ In ACM SIGGRAPH 2024 Conference Papers , pages 1–10, 2024.
+ [7] 
+Keenan Burnett, Yuchen Wu, David J Yoon, Angela P Schoellig, and Timothy D Barfoot.
+ Are we ready for radar to replace lidar in all-weather mapping and localization?
+ IEEE Robotics and Automation Letters , 7(4):10328–10335, 2022.
+ [8] 
+Keenan Burnett, David J Yoon, Yuchen Wu, Andrew Z Li, Haowei Zhang, Shichen Lu, Jingxing Qian, Wei-Kang Tseng, Andrew Lambert, Keith YK Leung, et al.
+ Boreas: A multi-season autonomous driving dataset.
+ The International Journal of Robotics Research , 42(1-2):33–42, 2023.
+ [9] 
+Alexandra Carlson, Manikandasriram S Ramanagopal, Nathan Tseng, Matthew Johnson-Roberson, Ram Vasudevan, and Katherine A Skinner.
+ Cloner: Camera-lidar fusion for occupancy grid-aided neural representations.
+ IEEE Robotics and Automation Letters , 8(5):2812–2819, 2023.
+ [10] 
+Qifeng Chen, Sheng Yang, Sicong Du, Tao Tang, Peng Chen, and Yuchi Huo.
+ Lidar-gs: Real-time lidar re-simulation using gaussian splatting.
+ arXiv preprint arXiv:2410.05111 , 2024.
+ [11] 
+Yurui Chen, Chun Gu, Junzhe Jiang, Xiatian Zhu, and Li Zhang.
+ Periodic vibration gaussian: Dynamic urban scene reconstruction and real-time rendering.
+ arXiv preprint arXiv:2311.18561 , 2023.
+ [12] 
+CJ Coleman.
+ A ray tracing formulation and its application to some problems in over-the-horizon radar.
+ Radio Science , 33(4):1187–1197, 1998.
+ [13] 
+Jiadi Cui, Junming Cao, Yuhui Zhong, Liao Wang, Fuqiang Zhao, Penghao Wang, Yifan Chen, Zhipeng He, Lan Xu, Yujiao Shi, et al.
+ Letsgo: Large-scale garage modeling and rendering via lidar-assisted gaussian primitives.
+ arXiv preprint arXiv:2404.09748 , 2024.
+ [14] 
+Junyuan Deng, Pengfei Xie, Lei Zhang, and Yulai Cong.
+ Isar-nerf: Neural radiance fields for 3-d imaging of space target from multiview isar images.
+ IEEE Sensors Journal , 24(7):11705–11722, 2024.
+ [15] 
+Christopher Doer and Gert F Trommer.
+ Yaw aided radar inertial odometry using manhattan world assumptions.
+ In 2021 28th Saint Petersburg International Conference on Integrated Navigation Systems (ICINS) , pages 1–9. IEEE, 2021.
+ [16] 
+Thibaud Ehret, Roger Marí, Dawa Derksen, Nicolas Gasnier, and Gabriele Facciolo.
+ Radar fields: An extension of radiance fields to sar.
+ In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 564–574, 2024.
+ [17] 
+Adam W Harley, Zhaoyuan Fang, Jie Li, Rares Ambrus, and Katerina Fragkiadaki.
+ Simple-bev: What really matters for multi-sensor bev perception?
+ In 2023 IEEE International Conference on Robotics and Automation (ICRA) , pages 2759–2765. IEEE, 2023.
+ [18] 
+Kyle Harlow, Hyesu Jang, Timothy D Barfoot, Ayoung Kim, and Christoffer Heckman.
+ A new wave in robotics: Survey on recent mmwave radar applications in robotics.
+ IEEE Transactions on Robotics , 2024.
+ [19] 
+Nils Hirsenkorn, Paul Subkowski, Timo Hanke, Alexander Schaermann, Andreas Rauch, Ralph Rasshofer, and Erwin Biebl.
+ A ray launching approach for modeling an fmcw radar system.
+ In 2017 18th International Radar Symposium (IRS) , pages 1–10. IEEE, 2017.
+ [20] 
+Sheng Hong, Junjie He, Xinhu Zheng, Chunran Zheng, and Shaojie Shen.
+ Liv-gaussmap: Lidar-inertial-visual fusion for real-time 3d radiance field map rendering.
+ IEEE Robotics and Automation Letters , 2024.
+ [21] 
+Ziyang Hong, Yvan Petillot, Andrew Wallace, and Sen Wang.
+ Radar slam: A robust slam system for all weather conditions.
+ arXiv preprint arXiv:2104.05347 , 2021.
+ [22] 
+Shengyu Huang, Zan Gojcic, Zian Wang, Francis Williams, Yoni Kasten, Sanja Fidler, Konrad Schindler, and Or Litany.
+ Neural lidar fields for novel view synthesis.
+ In Proceedings of the IEEE/CVF International Conference on Computer Vision , pages 18236–18246, 2023.
+ [23] 
+Tianshu Huang, John Miller, Akarsh Prabhakara, Tao Jin, Tarana Laroia, Zico Kolter, and Anthony Rowe.
+ Dart: Implicit doppler tomography for radar novel view synthesis.
+ In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 24118–24129, 2024.
+ [24] 
+Jyh-Jing Hwang, Henrik Kretzschmar, Joshua Manela, Sean Rafferty, Nicholas Armstrong-Crews, Tiffany Chen, and Dragomir Anguelov.
+ Cramnet: Camera-radar fusion with ray-constrained cross-attention for robust 3d object detection.
+ In European conference on computer vision , pages 388–405. Springer, 2022.
+ [25] 
+Seth Isaacson, Pou-Chun Kung, Mani Ramanagopal, Ram Vasudevan, and Katherine A Skinner.
+ Loner: Lidar only neural representations for real-time slam.
+ IEEE Robotics and Automation Letters , 2023.
+ [26] 
+Changjian Jiang, Ruilan Gao, Kele Shao, Yue Wang, Rong Xiong, and Yu Zhang.
+ Li-gs: Gaussian splatting with lidar incorporated for accurate large-scale reconstruction.
+ arXiv preprint arXiv:2409.12899 , 2024.
+ [27] 
+Bernhard Kerbl, Georgios Kopanas, Thomas Leimkühler, and George Drettakis.
+ 3d gaussian splatting for real-time radiance field rendering.
+ ACM Trans. Graph. , 42(4):139–1, 2023.
+ [28] 
+Mustafa Khan, Hamidreza Fazlali, Dhruv Sharma, Tongtong Cao, Dongfeng Bai, Yuan Ren, and Bingbing Liu.
+ Autosplat: Constrained gaussian splatting for autonomous driving scene reconstruction.
+ arXiv preprint arXiv:2407.02598 , 2024.
+ [29] 
+Giseop Kim, Yeong Sang Park, Younghun Cho, Jinyong Jeong, and Ayoung Kim.
+ Mulran: Multimodal range dataset for urban place recognition.
+ [30] 
+Hanjun Kim, Minwoo Jung, Chiyun Noh, Sangwoo Jung, Hyunho Song, Wooseong Yang, Hyesu Jang, and Ayoung Kim.
+ Hercules: Heterogeneous radar dataset in complex urban environment for multi-session radar slam.
+ arXiv preprint arXiv:2502.01946 , 2025.
+ [31] 
+Pou-Chun Kung, Chieh-Chih Wang, and Wen-Chieh Lin.
+ A normal distribution transform-based radar odometry designed for scanning and automotive radars.
+ In 2021 IEEE International Conference on Robotics and Automation (ICRA) , pages 14417–14423. IEEE, 2021.
+ [32] 
+Pou-Chun Kung, Chieh-Chih Wang, and Wen-Chieh Lin.
+ Radar occupancy prediction with lidar supervision while preserving long-range sensing and penetrating capabilities.
+ IEEE Robotics and Automation Letters , 7(2):2637–2643, 2022.
+ [33] 
+Pou-Chun Kung, Seth Isaacson, Ram Vasudevan, and Katherine A Skinner.
+ Sad-gs: Shape-aligned depth-supervised gaussian splatting.
+ In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 2842–2851, 2024a.
+ [34] 
+Pou-Chun Kung, Xianling Zhang, Katherine A Skinner, and Nikita Jaipuria.
+ Lihi-gs: Lidar-supervised gaussian splatting for highway driving scene reconstruction.
+ arXiv preprint arXiv:2412.15447 , 2024b.
+ [35] 
+Zhengxin Lei, Feng Xu, Jiangtao Wei, Feng Cai, Feng Wang, and Ya-Qiu Jin.
+ Sar-nerf: Neural radiance fields for synthetic aperture radar multi-view representation.
+ IEEE Transactions on Geoscience and Remote Sensing , 2024.
+ [36] 
+Afei Liu, Shuanghui Zhang, Chi Zhang, Shuaifeng Zhi, and Xiang Li.
+ Ranerf: Neural 3-d reconstruction of space targets from isar image sequences.
+ IEEE Transactions on Geoscience and Remote Sensing , 61:1–15, 2023.
+ [37] 
+Ben Mildenhall, Pratul P Srinivasan, Matthew Tancik, Jonathan T Barron, Ravi Ramamoorthi, and Ren Ng.
+ Nerf: Representing scenes as neural radiance fields for view synthesis.
+ Communications of the ACM , 65(1):99–106, 2021.
+ [38] 
+Julian Ost, Fahim Mannan, Nils Thuerey, Julian Knodt, and Felix Heide.
+ Neural scene graphs for dynamic scenes.
+ In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 2856–2865, 2021.
+ [39] 
+Dong-Hee Paek, Seung-Hyun Kong, and Kevin Tirta Wijaya.
+ K-radar: 4d radar object detection for autonomous driving in various weather conditions.
+ Advances in Neural Information Processing Systems , 35:3819–3829, 2022.
+ [40] 
+Guohao Peng, Heshan Li, Yangyang Zhao, Jun Zhang, Zhenyu Wu, Pengyu Zheng, and Danwei Wang.
+ Transloc4d: Transformer-based 4d radar place recognition.
+ In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 17595–17605, 2024.
+ [41] 
+Mohamad Qadri, Michael Kaess, and Ioannis Gkioulekas.
+ Neural implicit surface reconstruction using imaging sonar.
+ In 2023 IEEE International Conference on Robotics and Automation (ICRA) , pages 1040–1047. IEEE, 2023.
+ [42] 
+Ziyuan Qu, Omkar Vengurlekar, Mohamad Qadri, Kevin Zhang, Michael Kaess, Christopher Metzler, Suren Jayasuriya, and Adithya Pediredla.
+ Z-splat: Z-axis gaussian splatting for camera-sonar fusion.
+ IEEE Transactions on Pattern Analysis and Machine Intelligence , 2024.
+ [43] 
+Albert Reed, Juhyeon Kim, Thomas Blanford, Adithya Pediredla, Daniel Brown, and Suren Jayasuriya.
+ Neural volumetric reconstruction for coherent synthetic aperture sonar.
+ ACM Transactions on Graphics (TOG) , 42(4):1–20, 2023.
+ [44] 
+Konstantinos Rematas, Andrew Liu, Pratul P Srinivasan, Jonathan T Barron, Andrea Tagliasacchi, Thomas Funkhouser, and Vittorio Ferrari.
+ Urban radiance fields.
+ In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 12932–12942, 2022.
+ [45] 
+Hermann Rohling.
+ Radar cfar thresholding in clutter and multiple target situations.
+ IEEE transactions on aerospace and electronic systems , (4):608–621, 1983.
+ [46] 
+Advaith V Sethuraman, Max Rucker, Onur Bagoren, Pou-Chun Kung, Nibarkavi NB Amutha, and Katherine A Skinner.
+ Sonarsplat: Novel view synthesis of imaging sonar via gaussian splatting.
+ arXiv preprint arXiv:2504.00159 , 2025.
+ [47] 
+Marcel Sheeny, Emanuele De Pellegrin, Saptarshi Mukherjee, Alireza Ahrabian, Sen Wang, and Andrew Wallace.
+ Radiate: A radar dataset for automotive perception in bad weather.
+ In 2021 IEEE International Conference on Robotics and Automation (ICRA) , pages 1–7. IEEE, 2021.
+ [48] 
+Jingyu Song, Lingjun Zhao, and Katherine A Skinner.
+ Lirafusion: Deep adaptive lidar-radar fusion for 3d object detection.
+ In 2024 IEEE International Conference on Robotics and Automation (ICRA) , pages 18250–18257. IEEE, 2024.
+ [49] 
+Tang Tao, Longfei Gao, Guangrun Wang, Yixing Lao, Peng Chen, Hengshuang Zhao, Dayang Hao, Xiaodan Liang, Mathieu Salzmann, and Kaicheng Yu.
+ Lidar-nerf: Novel lidar view synthesis via neural radiance fields.
+ In Proceedings of the 32nd ACM International Conference on Multimedia , pages 390–398, 2024.
+ [50] 
+Adam Tonderski, Carl Lindström, Georg Hess, William Ljungbergh, Lennart Svensson, and Christoffer Petersson.
+ Neurad: Neural rendering for autonomous driving.
+ In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 14895–14904, 2024.
+ [51] 
+Yingjie Wang, Jiajun Deng, Yao Li, Jinshui Hu, Cong Liu, Yu Zhang, Jianmin Ji, Wanli Ouyang, and Yanyong Zhang.
+ Bi-lrfusion: Bi-directional lidar-radar fusion for 3d dynamic object detection.
+ In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 13394–13403, 2023.
+ [52] 
+Ziye Wang, Yiran Qin, Lin Zeng, and Ruimao Zhang.
+ High-dynamic radar sequence prediction for weather nowcasting using spatiotemporal coherent gaussian representation.
+ arXiv preprint arXiv:2502.14895 , 2025.
+ [53] 
+Hanfeng Wu, Xingxing Zuo, Stefan Leutenegger, Or Litany, Konrad Schindler, and Shengyu Huang.
+ Dynamic lidar re-simulation using compositional neural fields.
+ In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 19988–19998, 2024.
+ [54] 
+Zirui Wu, Tianyu Liu, Liyi Luo, Zhide Zhong, Jianteng Chen, Hongmin Xiao, Chao Hou, Haozhe Lou, Yuantao Chen, Runyi Yang, et al.
+ Mars: An instance-aware, modular and realistic simulator for autonomous driving.
+ In CAAI International Conference on Artificial Intelligence , pages 3–15. Springer, 2023.
+ [55] 
+Haofei Xu, Songyou Peng, Fangjinhua Wang, Hermann Blum, Daniel Barath, Andreas Geiger, and Marc Pollefeys.
+ Depthsplat: Connecting gaussian splatting and depth.
+ arXiv preprint arXiv:2410.13862 , 2024.
+ [56] 
+Yunzhi Yan, Haotong Lin, Chenxu Zhou, Weijie Wang, Haiyang Sun, Kun Zhan, Xianpeng Lang, Xiaowei Zhou, and Sida Peng.
+ Street gaussians for modeling dynamic urban scenes.
+ arXiv preprint arXiv:2401.01339 , 2024.
+ [57] 
+Jiawei Yang, Boris Ivanovic, Or Litany, Xinshuo Weng, Seung Wook Kim, Boyi Li, Tong Che, Danfei Xu, Sanja Fidler, Marco Pavone, et al.
+ Emernerf: Emergent spatial-temporal scene decomposition via self-supervision.
+ arXiv preprint arXiv:2311.02077 , 2023a.
+ [58] 
+Ze Yang, Yun Chen, Jingkang Wang, Sivabalan Manivasagam, Wei-Chiu Ma, Anqi Joyce Yang, and Raquel Urtasun.
+ Unisim: A neural closed-loop sensor simulator.
+ In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 1389–1399, 2023b.
+ [59] 
+Cheng Zhao, Su Sun, Ruoyu Wang, Yuliang Guo, Jun-Jun Wan, Zhou Huang, Xinyu Huang, Yingjie Victor Chen, and Liu Ren.
+ Tclc-gs: Tightly coupled lidar-camera gaussian splatting for surrounding autonomous driving scenes.
+ arXiv preprint arXiv:2404.02410 , 2024a.
+ [60] 
+Lingjun Zhao, Jingyu Song, and Katherine A Skinner.
+ Crkd: Enhanced camera-radar object detection with cross-modality knowledge distillation.
+ In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 15470–15480, 2024b.
+ [61] 
+Zehan Zheng, Fan Lu, Weiyi Xue, Guang Chen, and Changjun Jiang.
+ Lidar4d: Dynamic neural fields for novel space-time view lidar synthesis.
+ In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 5145–5154, 2024.
+ [62] 
+Xiaoyu Zhou, Zhiwei Lin, Xiaojun Shan, Yongtao Wang, Deqing Sun, and Ming-Hsuan Yang.
+ Drivinggaussian: Composite gaussian splatting for surrounding dynamic autonomous driving scenes.
+ In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition , pages 21634–21643, 2024.
+ Supplementary Material 
+ In the supplementary material, we first cover the radar sensing primer, radar spectral leakage modeling, and details of the radar used in this study (Sec.  6 ). Next, we provide additional method details and illustrations for noise detection, denoising, and occupancy grid mapping (Sec.  7 ). In Sec.  8 , we elaborate on RadarSplat training and provide an overview figure. Sec.  9 presents evaluation details and additional quantitative and qualitative results. Finally, we discuss the limitations of our current method (Sec.   10 ). 
+ 6 Radar Sensing Primer 
+ 6.1 Frequency Modulated Continuous Wave (FMCW) Radar 
+ In FMCW radar systems, the transmitted signal is a linear frequency-modulated chirp. The most common chirp is with the sawtooth pattern. The designed chirp slope is related to the bandwidth B B and chirp duration T T , where the chirp slope is B T \frac{B}{T} . See Figure  14 for more details  [ 4 ] . 
+ Since the radar frequency changes over time, the wave travel time between the target and radar can be measured by the frequency difference between the emitted signal s t ​ x ​ ( t ) s_{tx}(t) and the returned signal s r ​ x ​ ( t ) s_{rx}(t) , known as beat frequency f b ​ e ​ a ​ t = f t ​ x − f r ​ x f_{beat}=f_{tx}-f_{rx} , where f t ​ x f_{tx} and f r ​ x f_{rx} are frequencies of transmitted and received waves at time t t . In practice, the beat frequency can be extracted from the intermediate frequency (IF) signal and a low pass filter (LPF). 
+ Here, we consider a single target example to simplify the explanation.
+The IF signal is the complex mixing process between s t ​ x ​ ( t ) s_{tx}(t) and s r ​ x ​ ( t ) s_{rx}(t) : 
+ S I ​ F ​ ( t ) = s t ​ x ​ ( t ) ⊗ s r ​ x ​ ( t ) = cos ⁡ ( 2 ​ π ​ f t ​ x ​ t ) ⋅ cos ⁡ ( 2 ​ π ​ f r ​ x ​ t ) = 1 2 ​ [ cos ⁡ [ 2 ​ π ​ ( f t ​ x − f r ​ x ) ​ t ] + cos ⁡ [ 2 ​ π ​ ( f t ​ x + f r ​ x ) ​ t ] ⏟ later removed by LPF ] , \begin{split}S_{IF}(t)=s_{tx}(t)\otimes s_{rx}(t)=\cos(2\pi f_{tx}t)\cdot\cos(2\pi f_{rx}t)=\\
+\frac{1}{2}\left[\cos\left[2\pi(f_{tx}-f_{rx})t\right]+\underset{\text{later removed by LPF}}{\underbrace{\cos\left[2\pi(f_{tx}+f_{rx})t\right]}}\right],\end{split} 
+ (13) 
+ Next, the frequency-power signal, F F , can be obtained by a Fast Fourier Transform (FFT), ℱ \mathcal{F} , also called a range FFT (Figure  14 ). Ideally, the beat frequency ± f b ​ e ​ a ​ t \pm f_{beat} should have two impulses: 
+ F ⁡ ( f ) = ℱ ⁡ { S I ​ F ​ ( t ) } = 1 2 ​ [ δ ⁡ ( f − f b ​ e ​ a ​ t ) + δ ⁡ ( f + f b ​ e ​ a ​ t ) ] F(f)=\mathcal{F}\{S_{IF}(t)\}=\frac{1}{2}[\delta(f-f_{beat})+\delta(f+f_{beat})] 
+ (14) 
+ In the end, the range-power signal is obtained by converting frequency f f to distance D D following: 
+ D = c ​ f 2 ​ μ D=\frac{cf}{2\mu} 
+ (15) 
+ where μ = ( B / T ) \mu=(B/T) is the radar chirp slope.
+The radar image we use as input and aim to synthesize consists of multiple range-power signals measured in different azimuth angles with a rotating mechanism. 
+ Figure 14 : Radar imaging with range fast Fourier transform (FFT). 
+ 6.2 Spectral Leakage Modeling 
+ Figure 15 : Modeling spectral leakage in the radar image. (a) Ideal range FFT. (b) Practical range FFT with spectral leakage. (c) The practical range FFT is sharpened using a Hamming window. The final distribution consists of three scaled and shifted sinc functions, as shown. (d) Proposed Gaussian approximation for Hamming-window-sharpened FFT. 
+ The spectral leakage is due to finite-time sampling of received signals, causing energy to spread across adjacent frequencies when doing range FFT.
+It transforms the target measurement into a Sinc function (Figure  15 -b): 
+ ℱ ​ ( f I ​ F ​ ( t ) ) \displaystyle\mathcal{F}(f_{IF}(t)) 
+ = sinc ⁡ ( ω ​ T s ) \displaystyle=\operatorname{sinc}(\omega T_{s}) 
+ (16) 
+ where ω = 2 ​ π ​ f \omega=2\pi f and T s T_{s} is the sampling duration of radar. 
+ In practice, radar manufacturers apply a windowing technique to obtain sharp frequency cutoff and lower sidelobes. The Navtech radar used in our experiments uses Hamming windowing, which has a range FFT result shown in Figure  15 -c. The distribution after windowing is: 
+ ℱ ​ ( W Hamming ​ ( f ​ ( t ) ) ) \displaystyle\mathcal{F}(W_{\text{Hamming}}(f(t))) 
+ = T s [ 0.54 sinc ( ω ​ T s 2 ​ π ) \displaystyle=T_{s}\bigg[0.54\operatorname{sinc}\left(\frac{\omega T_{s}}{2\pi}\right) 
+ − 0.23 ∑ k = ± 1 sinc ( ω ​ T s + 2 ​ k ​ π 2 ​ π ) ] . \displaystyle\hskip 15.00002pt-0.23\sum_{k=\pm 1}\operatorname{sinc}\left(\frac{\omega T_{s}+2k\pi}{2\pi}\right)\bigg]. 
+ (17) 
+ We observe that the radar signal after windowing is similar to a Gaussian distribution.
+Therefore, we use a Gaussian distribution to approximate the blurred effect, as shown in Figure  15 -d.
+The width of the Sinc function in the frequency domain is: 
+ f w = 2 ​ π T s f_{w}=\frac{2\pi}{T_{s}} 
+ (18) 
+ where T s T_{s} is the sampling duration of the radar.
+The width of the Gaussian in meters d w d_{w} is derived with Eq.  15 .
+We define the variance of the approximated Gaussian as σ w = ( 0.5 × d w ) / 3 \sigma_{w}=(0.5\times d_{w})/3 so that 99% of the Gaussian covers the width. Therefore the Gaussian approximation is ∼ 𝒩 ⁡ ( 0 , σ w 2 ) \sim\mathcal{N}(0,\sigma_{w}^{2}) . 
+ The radar used in this paper has T s = 565 ​ μ ​ S T_{s}=565\mu\text{S} and μ = 1.6 × 10 12 \mu=1.6\times 10^{12} .
+Therefore, we have d w ≈ 1.04 ​ m d_{w}\approx 1.04~m and we set σ w = 0.17 ​ m \sigma_{w}=0.17~m in our experiments. Figure  16 illustrates the spectral leakage effect by visualizing overlapped radar image and LiDAR point cloud. 
+ Figure 16 : Illustration of blurred range-power signal due to spectral leakage. The overlapped LiDAR and radar data highlight the effect of radar spectral leakage. 
+ 6.3 Scanning Radar Details 
+ The radar used in this paper is Navtech CIR304-H from the Boreas Dataset  [ 8 ] . The radar is operated at 4Hz scanning rate. The sequence we used has 0.0596 m range resolution and 0.9 horizontal resolution. The beam spread is 1.8 ∘ 1.8^{\circ} between -3 dB attenuation points horizontally and vertically.
+Additionally, the vertical antenna gain is designed with a cosec squared fill-in beam pattern, which enables a wider elevation field of view (FOV) to up to 40 degrees below the sensor plane.
+The radar antenna gain provided by the radar manufacturer is shown in Figure  17 . The detailed numbers in dB is shown in Figure  18 . 
+ Figure 17 : Visualize azimuth and elevation radar antenna gain. 
+ Figure 18 : Antenna gain plot. 
+ 7 Noise Detection, Denoising, and Occupancy Mapping 
+ 7.1 Multipath and Saturation Noise Detection 
+ Figure  19 shows the range-power signal and FFT of multipath, receiver saturation, and noise-free azimuth beams. The saturation beam is detected when constant ratio C > C t ​ h C>C_{th} . The multipath is detected when C > C t ​ h C>C_{th} and | X ⁡ [ k m ] | > A t ​ h |X[k_{m}]|>A_{th} . 
+ Figure 19 : Illustration of the range-power signal of multipath, receiver saturation, and noise-free azimuth beam and their FFT. Also the constant and peak magnitude is shown along with the constant ratio threshold C t ​ h C_{th} for noise detection and with the peak magnitude threshold A t ​ h A_{th} for multipath detection. 
+ 7.2 Denoising 
+ We reconstruct an initial estimated occupancy map to guide training, following  [ 6 ] . Instead of relying solely on a dynamic threshold, our noise detection enables more robust noise removal, leading to improved initial occupancy maps for training.
+We propose a denoising algorithm that removes noise across detected noisy azimuth angles, θ n ​ o ​ i ​ s ​ e ∈ Θ s ​ a ​ t ∪ Θ m ​ u ​ l ​ t ​ i \theta_{noise}\in\Theta_{sat}\cup\Theta_{multi} .
+We first apply Gaussian smoothing on the range-power signal to reduce the impact of high-frequency noise. 
+ G σ s ​ ( n ) = 1 2 ​ π ​ σ s 2 ​ e − n 2 2 ​ σ s 2 G_{\sigma_{s}}(n)=\frac{1}{\sqrt{2\pi\sigma_{s}^{2}}}e^{-\frac{n^{2}}{2\sigma_{s}^{2}}} 
+ (19) 
+ x s ​ m ​ o ​ o ​ t ​ h ​ [ n ] = ( x ⁡ [ n ] ∗ G σ s ) , x_{smooth}[n]=(x[n]*G_{\sigma_{s}}), 
+ (20) 
+ where the σ s \sigma_{s} is the variance of Gaussian, which we set to 5 bins in our implementation. Next, a masking region selection algorithm is applied to x s ​ m ​ o ​ o ​ t ​ h ​ [ n ] x_{smooth}[n] . We find the range index with the maximum magnitude and search the decay region to generate a noise-free mask region ( n s , n e ) (n_{s},n_{e}) . Every bin n n outside ( n s , n e ) (n_{s},n_{e}) region is set to zero. The pseudo-code is shown in Algorithm.  1 . The denoised image is then used to construct the initial occupancy map. 
+ Algorithm 1 Denoising algorithm with Decay Regions in Radar Range-Power Data 
+ 1: 
+ P ⁡ ( n ) P(n) (1D array of radar power values), σ s \sigma_{s} (Gaussian smoothing parameter)
+ 2: 
+ n max n_{\max} (Index of maximum power), 𝒟 = ( n s , n e ) \mathcal{D}=(n_{s},n_{e}) (Decay region start and end indices)
+ 3: 
+ P smooth ​ ( n ) ← GaussianFilter1D ​ ( P ⁡ ( n ) , σ s ) P_{\text{smooth}}(n)\leftarrow\text{GaussianFilter1D}(P(n),\sigma_{s}) 
+ 4: 
+ n max ← arg ⁡ max ⁡ ( P smooth ​ ( n ) ) n_{\max}\leftarrow\arg\max(P_{\text{smooth}}(n)) 
+ 5: 
+ n s ← n max n_{s}\leftarrow n_{\max} 
+ 6: 
+ while n s > 0 n_{s}>0 and P smooth ​ ( n s − 1 ) ≤ P smooth ​ ( n s ) P_{\text{smooth}}(n_{s}-1)\leq P_{\text{smooth}}(n_{s}) do 
+ 7: 
+    n s ← n s − 1 n_{s}\leftarrow n_{s}-1 
+ 8: 
+ end while 
+ 9: 
+ n e ← n max n_{e}\leftarrow n_{\max} 
+ 10: 
+ while n e < length ​ ( P smooth ​ ( n ) ) − 1 n_{e}<\text{length}(P_{\text{smooth}}(n))-1 and P smooth ​ ( n e + 1 ) ≤ P smooth ​ ( n e ) P_{\text{smooth}}(n_{e}+1)\leq P_{\text{smooth}}(n_{e}) do 
+ 11: 
+    n e ← n e + 1 n_{e}\leftarrow n_{e}+1 
+ 12: 
+ end while 
+ 13: 
+ return ( n s , n e ) (n_{s},n_{e}) 
+ 7.3 Occupancy Mapping 
+ To the handle occlusion issue, we use a W W frames window to reconstruct an occupancy map for each frame. We set W = 10 W=10 in our experiment. We compute the power mean of each grid to identify the free and occupied space. A power threshold p t ​ h = 0.15 p_{th}=0.15 is chosen to obtain a binary grid map for training supervision. 
+ 8 RadarSplat Implementation Details 
+ 8.1 Input Format 
+ We set the maximum range of the input radar image to 50 m, with an azimuth resolution of 0.9° and a range resolution of 0.0596 m, resulting in an input image size of (400, 839). To ensure accurate error computation, we mask out the closest 2.5 m of radar data, as these measurements primarily originate from the ego-vehicle. 
+ 8.2 RadarSplat 
+ The RadarSplat rendering pipeline, illustrated in Figure  20 , consists of three key stages: elevation projection, azimuth projection, and spectral leakage modeling. In practice, we set Q = 10 Q=10 in the elevation projection step, which results in the rendered elevation-projected image I E ​ l ​ e ​ v I_{Elev} having a size of ( 4000,839 ) (4000,839) . The azimuth projection is implemented using a 1D convolution along the azimuth axis with a stride size of Q and circular padding. As a result, I A ​ z ​ i I_{Azi} has a size of (400, 839). In the end, the spectral leakage modeling is applied with Gaussian variance σ w = 0.17 ​ m \sigma_{w}=0.17~m derived from Sec.  6.2 . 
+ For Gaussian Splatting, we initialize 2 × 10 4 2\times 10^{4} Gaussians with occupancy probability α = 0.1 \alpha=0.1 and noise probability η = 0.1 \eta=0.1 . The initial Gaussian size is set to 0.5 m with random initialization. The spherical harmonics level is set to 10. 
+ 8.3 Training Configuration 
+ We set λ 1 = 0.8 , λ 2 = 0.2 , λ 3 = 5 , λ 4 = 10 2 , λ 5 = 10 2 \lambda_{1}=0.8,\lambda_{2}=0.2,\lambda_{3}=5,\lambda_{4}=10^{2},\lambda_{5}=10^{2} . RadarSplat is initialized with 2 × 10 4 2\times 10^{4} Gaussians of size s = 0.5 ​ m s=0.5~m and trained for 3000 3000 iterations. For multipath modeling, we set C t ​ h = 0.21 , A t ​ h = 0.3 , C t ​ h ′ = 0.2 , r t ​ h = 0.5 ​ m ,  and  ​ θ t ​ h = 10 ∘ C_{th}=0.21,A_{th}=0.3,C^{\prime}_{th}=0.2,r_{th}=0.5m,\text{ and }\theta_{th}=10^{\circ} . Gaussian rendering is set to Q = 10 Q=10 . 
+ Figure 20 : RadarSplat rendering. We first project Gaussians to 2D using the elevation antenna gain, then apply the azimuth antenna gain via a 1D convolution along the azimuth axis. Radar spectral leakage is modeled using 1D Gaussian smoothing along the range axis. 
+ 8.4 Cartesian-to-spherical Gaussian Conversion 
+ The conversion is as follows: 
+ μ s ​ p ​ h ​ e ​ r ​ i ​ c ​ a ​ l = [ r θ ϕ ] = [ x 2 + y 2 + z 2 arctan ⁡ 2 ​ ( y , x ) arcsin ⁡ ( z r ) ] \displaystyle\mu_{spherical}=\begin{bmatrix}r\\
+\theta\\
+\phi\end{bmatrix}=\begin{bmatrix}\sqrt{x^{2}+y^{2}+z^{2}}\\
+\arctan 2(y,x)\\
+\arcsin\left(\frac{z}{r}\right)\end{bmatrix} 
+ (21) 
+ Σ spherical = J ​ Σ ​ J T \Sigma_{\text{spherical}}=J\Sigma J^{T} 
+ (22) 
+ where J J is the Jacobian of Cartesian-to-spherical space conversion. 
+ J = [ x r y r z r − y x 2 + y 2 x x 2 + y 2 0 − x ​ z r 2 ​ r 2 − z 2 − y ​ z r 2 ​ r 2 − z 2 r 2 − z 2 r 2 ] \displaystyle J=\begin{bmatrix}\frac{x}{r}&\frac{y}{r}&\frac{z}{r}\\
+-\frac{y}{x^{2}+y^{2}}&\frac{x}{x^{2}+y^{2}}&0\\
+-\frac{xz}{r^{2}\sqrt{r^{2}-z^{2}}}&-\frac{yz}{r^{2}\sqrt{r^{2}-z^{2}}}&\frac{\sqrt{r^{2}-z^{2}}}{r^{2}}\end{bmatrix} 
+ (23) 
+ 9 Evaluation Details and Extra Evaluation 
+ 9.1 Scene Reconstruction Evaluation 
+ We construct a LiDAR pointcloud map to obtain ground-truth geometry for evaluation. Similar to building an occupancy map, we use a W-frame window to reconstruct a local map for each frame, preventing occluded objects from being included in the ground-truth map. To further solve the occlusion problem and radar invisible objects in the scene (mostly tree leaves and sticks), we adopt a small radar power threshold of 0.1 0.1 to remove all the LiDAR points having corresponding radar measurements below the threshold. Also, the 1.8 ∘ 1.8^{\circ} elevation angle is applied when obtaining LiDAR ground truth for evaluation. Here are details about our scene reconstruction metrics: 
+ Relative Chamfer Distance (R-CD) . The Relative Chamfer Distance normalizes the Chamfer Distance by the maximum pairwise distance between the predicted point cloud, P P , and the ground truth point cloud, Q Q . The Chamfer Distance is defined as: 
+ C ​ D ​ ( P , Q ) = 1 | P | ​ ∑ p ∈ P min q ∈ Q ⁡ ‖ p − q ‖ 2 2 + \displaystyle CD(P,Q)=\frac{1}{|P|}\sum_{p\in P}\min_{q\in Q}\|p-q\|_{2}^{2}+ 
+ 1 | Q | ​ ∑ q ∈ Q min p ∈ P ⁡ ‖ q − p ‖ 2 2 \displaystyle\hskip-100.00015pt\frac{1}{|Q|}\sum_{q\in Q}\min_{p\in P}\|q-p\|_{2}^{2} 
+ (24) 
+ The Relative Chamfer Distance is defined as: 
+ R ​ - ​ C ​ D ​ ( P , Q ) = C ​ D ​ ( P , Q ) max q i , q j ∈ Q ⁡ ‖ q i − q j ‖ 2 2 R\text{-}CD(P,Q)=\frac{CD(P,Q)}{\max\limits_{q_{i},q_{j}\in Q}\|q_{i}-q_{j}\|_{2}^{2}} 
+ (25) 
+ Accuracy .
+Accuracy is computed as the ratio of correctly matched points (both in precision and recall sense) over the total number of points in both clouds. 
+ Accuracy = | { p ∈ P ∣ d ⁡ ( p , Q ) < τ } | + | { q ∈ Q ∣ d ⁡ ( q , P ) < τ } | | P | + | Q | \footnotesize\text{Accuracy}=\frac{|\{p\in P\mid d(p,Q)<\tau\}|+|\{q\in Q\mid d(q,P)<\tau\}|}{|P|+|Q|} 
+ (26) 
+ where τ \tau is the distance threshold and 
+ d ⁡ ( p , Q ) = min q ∈ Q ⁡ ‖ p − q ‖ 2 d(p,Q)=\min\limits_{q\in Q}\|p-q\|_{2} 
+ (27) 
+ is the nearest neighbor distance from each predicted point to the ground truth. We set τ = 0.5 \tau=0.5 in practice.
+The accuracy can be divided into precision and recall: 
+ Precision .
+Precision measures the fraction of reconstructed points that are within τ \tau of the ground truth: 
+ Precision = | { p ∈ P ∣ d ⁡ ( p , Q ) < τ } | | P | \text{Precision}=\frac{|\{p\in P\mid d(p,Q)<\tau\}|}{|P|} 
+ (28) 
+ Recall .
+Recall measures the fraction of ground truth points that have a corresponding reconstructed point within τ \tau : 
+ Recall = | { q ∈ Q ∣ d ⁡ ( q , P ) < τ } | | Q | \text{Recall}=\frac{|\{q\in Q\mid d(q,P)<\tau\}|}{|Q|} 
+ (29) 
+ Here we provide a more detailed evaluation with precision and recall, as shown in Table  4 . The results show that we have significant improvement in both precision and recall compared to baseline. However, we observed that precision is relatively lower than recall, indicating that our occupancy estimation has more false positives than false negatives. We hypothesize that the primary reason for this is the reconstruction of certain structures that are occluded in the LiDAR point cloud but visible in the radar image. 
+ Method 
+ Scene Reconstruction 
+ RMSE ↓ \downarrow 
+ R-CD ↓ \downarrow 
+ Acc. ↑ \uparrow 
+ Precision ↑ \uparrow 
+ Recall ↑ \uparrow 
+ Radar Fields 
+ 3.03 
+ 0.29 
+ 0.59 
+ 0.46 
+ 0.61 
+ Ours 
+ 1.81 
+ 0.04 
+ 0.91 
+ 0.71 
+ 0.94 
+ Table 4 : Scene reconstruction evaluation with precision and recall metrics. 
+ 9.2 Scene-Separated Evaluation 
+ In Table 5 , we show RadarSplat’s results in different weather and lighting conditions.
+The consistent results across diverse weather and lighting conditions also show robustness of our method. 
+ Scenes 
+ Image Synthesis 
+ Scene Reconstruction 
+ PSNR ↑ \uparrow 
+ SSIM ↑ \uparrow 
+ LPIPS ↓ \downarrow 
+ RMSE ↓ \downarrow 
+ R-CD. ↓ \downarrow 
+ Acc. ↑ \uparrow 
+ Sunny 
+ 25.81 
+ 0.50 
+ 0.37 
+ 1.78 
+ 0.04 
+ 0.90 
+ Snowy 
+ 25.79 
+ 0.52 
+ 0.36 
+ – 
+ – 
+ – 
+ Rainy 
+ 26.59 
+ 0.49 
+ 0.39 
+ 1.63 
+ 0.03 
+ 0.93 
+ Night 
+ 26.69 
+ 0.51 
+ 0.37 
+ 2.12 
+ 0.06 
+ 0.92 
+ Table 5 : RadarSplat scene-separated evaluation 
+ 9.3 Ablation Studies for Multipath Modeling on Scenes With and Without Multipath Reflections 
+ Table  6 show separate ablations on urban scenes with many multipath effects and natural scenes without multipath effects to quantify the contribution of multipath modeling. 
+ Image Synthesis 
+ Urban Scene 
+ Natural Scene 
+ PSNR ↑ \uparrow 
+ SSIM ↑ \uparrow 
+ LPIPS ↓ \downarrow 
+ PSNR ↑ \uparrow 
+ SSIM ↑ \uparrow 
+ LPIPS ↓ \downarrow 
+ RadarSplat 
+ w/o Multipath 
+ 25.25 
+ 0.49 
+ 0.37 
+ 27.27 
+ 0.52 
+ 0.37 
+ Full Method 
+ 26.06 
+ 0.51 
+ 0.37 
+ 27.27 
+ 0.52 
+ 0.37 
+ Table 6 : In urban scenes, where multipath reflections are prominent, the modeling improves results. In contrast, in natural scenes with only trees surrounding the area, where multipath effects are minimal, the multipath modeling has negligible impact. 
+ 9.4 Ablation Studies on Occupancy Maps 
+ We validate the impact of the proposed denoised occupancy map in proposed RadarSplat and Radar Fields. Table  7 shows both Radar Fields and our method benefit from the proposed occupancy map. 
+ Scene Reconstruction 
+ RMSE ↓ \downarrow 
+ R-CD ↓ \downarrow 
+ Acc. ↑ \uparrow 
+ Radar Fields 
+ w/ RF Occ. Map 
+ 3.03 
+ 0.29 
+ 0.59 
+ w/ Proposed Occ. Map 
+ 2.68 
+ 0.11 
+ 0.72 
+ RadarSplat 
+ w/ RF Occ. Map 
+ 1.83 
+ 0.05 
+ 0.90 
+ w/ Proposed Occ. Map 
+ 1.81 
+ 0.04 
+ 0.91 
+ Table 7 : Comparing effect of ours and Radar Fields’ occupancy map. 
+ 9.5 Ablation Studies on Initialized Gaussians 
+ Table  8 and 9 show performance improves with increasing number and size of initialized Gaussians, saturating at the chosen 20k Gaussians and 0.5 m size. 
+ Gaussians Num 
+ 5k 
+ 10k 
+ 20k 
+ 30k 
+ PSNR ↑ \uparrow 
+ 25.31 
+ 25.79 
+ 26.06 
+ 26.05 
+ Acc. ↑ \uparrow 
+ 0.88 
+ 0.90 
+ 0.91 
+ 0.91 
+ Table 8 : Gaussian number ablation. 
+ Gaussians Size 
+ 0.1 
+ 0.3 
+ 0.5 
+ 0.7 
+ PSNR ↑ \uparrow 
+ 21.73 
+ 25.14 
+ 26.06 
+ 26.20 
+ Acc. ↑ \uparrow 
+ 0.65 
+ 0.90 
+ 0.91 
+ 0.91 
+ Table 9 : Gaussian size ablation. 
+ 9.6 Additional Results 
+ In Figure  21 , we present additional results, including the ground-truth camera view and the rendered reflectance. RadarSplat achieves superior image synthesis and occupancy estimation compared to the baseline  [ 6 ] . For reflectance rendering, we take advantage of explicit Gaussian representation to segment out Gaussian that has low occupancy probability and high noise probability, resulting in a clearer object reflectance map. In addition, the videos of radar 3D reconstruction compared with ground-truth LiDAR are provided in the supplementary materials zip file. 
+ Figure 21 : Additional results on Boreas Dataset. 
+ Figure 22 : Wrong occupancy estimation caused by the occlusion problem. 
+ 10 Limitations 
+ Occlusion Problem . Although radar provides bird-eye-view (BEV) power images with radar waves penetrating and bouncing off to see through occluded objects, occlusion can still happen in the radar image if the objects have high reflectivity. Figure  22 illustrates that a region behind the corner is occluded in most training views, resulting in wrong occupancy estimation. 
+ Dynamic Objects .
+Similar to [ 6 ] , our method does not consider dynamic object modeling. However, the Gaussian scene graph approach proposed in [ 62 , 56 ] can be incorporated to model moving objects separately as individual Gaussian splats. These dynamic splats can then be combined with static Gaussian splats to construct a complete dynamic scene representation. 
+ In the future, we plan to overcome these limitations by integrating occlusion modeling and the Gaussian scene graph into our method. 
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors 
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below: 
+ Click the "Report Issue" ( 
+ ) button, located in the page header. 
+ Tip: You can select the relevant text first, to include it in your report. 
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all. 
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions . 
+ We gratefully acknowledge support from
+ our major funders ,
+ member institutions , ,
+ and all contributors.
+ About 
+ · 
+ Help 
+ · 
+ Contact 
+ · 
+ Subscribe 
+ · 
+ Copyright 
+ · 
+ Privacy 
+ · 
+ Accessibility 
+ · 
+ Operational Status (opens in new tab) 
+ Major funding support from 

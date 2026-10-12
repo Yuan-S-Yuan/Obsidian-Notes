@@ -1,0 +1,852 @@
+GitHub - facebookresearch/vjepa2: PyTorch code and models for VJEPA2 self-supervised learning from video. · GitHub
+Skip to content
+Navigation Menu
+Sign in
+Appearance settings
+Platform
+AI CODE CREATION
+GitHub Copilot
+Write better code with AI
+GitHub Copilot app
+Direct agents from issue to merge
+MCP Registry
+Integrate external tools
+DEVELOPER WORKFLOWS
+Actions
+Automate any workflow
+Codespaces
+Instant dev environments
+Issues
+Plan and track work
+Code Review
+Manage code changes
+Code Quality
+Enforce quality at merge
+APPLICATION SECURITY
+GitHub Advanced Security
+Find and fix vulnerabilities
+Code security
+Secure your code as you build
+Secret protection
+Stop leaks before they start
+EXPLORE
+Why GitHub
+Documentation
+Blog
+Changelog
+Marketplace
+View all features
+Solutions
+BY COMPANY SIZE
+Enterprises
+Small and medium teams
+Startups
+Nonprofits
+BY USE CASE
+App Modernization
+DevSecOps
+DevOps
+CI/CD
+View all use cases
+BY INDUSTRY
+Healthcare
+Financial services
+Manufacturing
+Government
+View all industries
+View all solutions
+Resources
+EXPLORE BY TOPIC
+AI
+Software Development
+DevOps
+Security
+View all topics
+EXPLORE BY TYPE
+Customer stories
+Events & webinars
+Ebooks & reports
+Business insights
+GitHub Skills
+SUPPORT & SERVICES
+Documentation
+Customer support
+Community forum
+Trust center
+Partners
+View all resources
+Open Source
+COMMUNITY
+GitHub Sponsors
+Fund open source developers
+PROGRAMS
+Security Lab
+Maintainer Community
+GitHub Stars
+Archive Program
+REPOSITORIES
+Topics
+Trending
+Collections
+Enterprise
+ENTERPRISE SOLUTIONS
+Enterprise platform
+AI-powered developer platform
+AVAILABLE ADD-ONS
+GitHub Advanced Security
+Enterprise-grade security features
+Copilot for Business
+Enterprise-grade AI features
+Premium Support
+Enterprise-grade 24/7 support
+Pricing
+Search
+/
+Sign in
+Sign up
+Appearance settings
+You signed in with another tab or window.
+Reload
+to refresh your session.
+You signed out in another tab or window.
+Reload
+to refresh your session.
+You switched accounts on another tab or window.
+Reload
+to refresh your session.
+Dismiss alert
+{{ message }}
+Uh oh!
+There was an error while loading.
+Please reload this page
+.
+facebookresearch
+/
+vjepa2
+Public
+Notifications
+You must be signed in to change notification settings
+Fork
+569
+Star
+4.6k
+Code
+Issues
+72
+Pull requests
+17
+Actions
+Security and quality
+0
+Insights
+Additional navigation options
+Code
+Issues
+Pull requests
+Actions
+Security and quality
+Insights
+main
+Branches
+Tags
+Go to file
+Code
+Open more actions menu
+Latest commit
+History
+33 Commits
+33 Commits
+Folders and files
+Name
+Name
+Last commit message
+Last commit date
+.github/
+workflows
+.github/
+workflows
+app
+app
+assets
+assets
+configs
+configs
+evals
+evals
+notebooks
+notebooks
+src
+src
+tests
+tests
+.flake8
+.flake8
+.gitignore
+.gitignore
+APACHE-LICENSE
+APACHE-LICENSE
+CHANGELOG.md
+CHANGELOG.md
+CODE_OF_CONDUCT.md
+CODE_OF_CONDUCT.md
+CONTRIBUTING.md
+CONTRIBUTING.md
+LICENSE
+LICENSE
+README.md
+README.md
+hubconf.py
+hubconf.py
+pyproject.toml
+pyproject.toml
+requirements-test.txt
+requirements-test.txt
+requirements.txt
+requirements.txt
+setup.py
+setup.py
+View all files
+Repository files navigation
+README
+Code of conduct
+Contributing
+MIT license
+Apache-2.0 license
+Security
+More
+items
+🆕
+[2026-03-16]:
+🔥 V-JEPA 2.1 is released 🔥 A new familly of models trained with a novel recipe that learns high quality and temporolly consistent dense features !!!
+[2025-06-25]:
+V-JEPA 2 is released. [
+Blog
+]
+V-JEPA 2: Self-Supervised Video Models Enable Understanding, Prediction and Planning
+Meta FAIR
+Mahmoud Assran∗, Adrien Bardes∗, David Fan∗, Quentin Garrido∗, Russell Howes∗, Mojtaba
+Komeili∗, Matthew Muckley∗, Ammar Rizvi∗, Claire Roberts∗, Koustuv Sinha∗, Artem Zholus*,
+Sergio Arnaud*, Abha Gejji*, Ada Martin*, Francois Robert Hogan*, Daniel Dugas*, Piotr
+Bojanowski, Vasil Khalidov, Patrick Labatut, Francisco Massa, Marc Szafraniec, Kapil
+Krishnakumar, Yong Li, Xiaodong Ma, Sarath Chandar, Franziska Meier*, Yann LeCun*, Michael
+Rabbat*, Nicolas Ballas*
+*Core Team
+[
+Paper
+] [
+Blog
+] [
+BibTex
+]
+Official Pytorch codebase for V-JEPA 2, V-JEPA 2-AC, V-JEPA 2.1.
+V-JEPA 2 is a self-supervised approach to training video encoders, using internet-scale video data, that attains state-of-the-art performance on motion understanding and human action anticipation tasks. V-JEPA 2-AC is a latent action-conditioned world model post-trained from V-JEPA 2 (using a small amount of robot trajectory interaction data) that solves robot manipulation tasks without environment-specific data collection or task-specific training or calibration.
+V-JEPA 2.1 Pre-training
+Lorenzo Mur-Labadia, Matthew Muckley, Amir Bar, Mahmoud Assran, Koustuv Sinha, Michael
+Rabbat, Yann LeCun, Nicolas Ballas, Adrien Bardes
+[
+Paper
+] [
+BibTex
+]
+V-JEPA 2.1 improves the training recipe to focus on learning high-quality and temporally consistent dense features, as higlighted by PCA visualizations:
+The V-JEPA 2.1 approach leverages: (1)
+Dense Predictive Loss
+, a masking-based
+self-supervision objective where all tokens (both visible/context and masked tokens) contribute to the
+self-supervised training loss; (2)
+Deep Self-Supervision
+, which applies the self-supervised loss at multiple
+intermediate representations of the encoder models; (3)
+Multi-Modal Tokenizers
+for images and videos;
+and we show that our approach benefit from (4)
+Model and data scaling
+.
+V-JEPA 2.1 performance across dense and global prediction tasks:
+V-JEPA 2 Pre-training
+(Top)
+The encoder and predictor are pre-trained through self-supervised learning from video using a masked latent feature prediction objective, leveraging abundant natural videos to bootstrap physical world understanding and prediction.
+(Bottom)
+Performance of V-JEPA 2 on downstream understanding and prediction tasks.
+Benchmark
+V-JEPA 2
+Previous Best
+EK100
+39.7%
+27.6% (PlausiVL)
+SSv2 (Probe)
+77.3%
+69.7% (InternVideo2-1B)
+Diving48 (Probe)
+90.2%
+86.4% (InternVideo2-1B)
+MVP (Video QA)
+44.5%
+39.9% (InternVL-2.5)
+TempCompass (Video QA)
+76.9%
+75.3% (Tarsier 2)
+V-JEPA 2-AC Post-training
+(Top)
+After post-training with a small amount of robot data, we can deploy the model on a robot arm in new environments, and tackle foundational tasks like reaching, grasping, and pick-and-place by planning from image goals.
+(Bottom)
+Performance on robot manipulation tasks using a Franka arm, with input provided through a monocular RGB camera.
+Grasp
+Pick-and-Place
+Method
+Reach
+Cup
+Box
+Cup
+Box
+Octo
+100%
+10%
+0%
+10%
+10%
+Cosmos
+80%
+0%
+20%
+0%
+0%
+VJEPA 2-AC
+100%
+60%
+20%
+80%
+50%
+Models
+V-JEPA 2 and V-JEPA 2.1
+HuggingFace
+See our HuggingFace
+collection
+for V-JEPA 2.
+V-JEPA 2 Pretrained Checkpoints
+Model
+#Parameters
+Resolution
+Download Link
+Pretraining Config
+ViT-L/16
+300M
+256
+checkpoint
+configs
+ViT-H/16
+600M
+256
+checkpoint
+configs
+ViT-g/16
+1B
+256
+checkpoint
+configs
+ViT-g/16
+384
+1B
+384
+checkpoint
+configs
+V-JEPA 2.1 Pretrained Checkpoints
+Model
+#Parameters
+Resolution
+Download Link
+Pretraining Config
+ViT-B/16
+80M
+384
+checkpoint
+configs
+ViT-L/16
+300M
+384
+checkpoint
+configs
+ViT-g/16
+1B
+384
+checkpoint
+configs
+ViT-G/16
+2B
+384
+checkpoint
+configs
+Pretrained backbones (via PyTorch Hub)
+Please install
+Pytorch
+,
+timm
+and
+einops
+locally, then run the following to load each model. Installing Pytorch with CUDA support is strongly recommended.
+import
+torch
+# preprocessor
+processor
+=
+torch
+.
+hub
+.
+load
+(
+'facebookresearch/vjepa2'
+,
+'vjepa2_preprocessor'
+)
+# models
+# V-JEPA 2
+vjepa2_vit_large
+=
+torch
+.
+hub
+.
+load
+(
+'facebookresearch/vjepa2'
+,
+'vjepa2_vit_large'
+)
+vjepa2_vit_huge
+=
+torch
+.
+hub
+.
+load
+(
+'facebookresearch/vjepa2'
+,
+'vjepa2_vit_huge'
+)
+vjepa2_vit_giant
+=
+torch
+.
+hub
+.
+load
+(
+'facebookresearch/vjepa2'
+,
+'vjepa2_vit_giant'
+)
+vjepa2_vit_giant_384
+=
+torch
+.
+hub
+.
+load
+(
+'facebookresearch/vjepa2'
+,
+'vjepa2_vit_giant_384'
+)
+# V-JEPA 2.1
+vjepa2_1_vit_base_384
+=
+torch
+.
+hub
+.
+load
+(
+'facebookresearch/vjepa2'
+,
+'vjepa2_1_vit_base_384'
+)
+vjepa2_1_vit_large_384
+=
+torch
+.
+hub
+.
+load
+(
+'facebookresearch/vjepa2'
+,
+'vjepa2_1_vit_large_384'
+)
+vjepa2_1_vit_giant_384
+=
+torch
+.
+hub
+.
+load
+(
+'facebookresearch/vjepa2'
+,
+'vjepa2_1_vit_giant_384'
+)
+vjepa2_1_vit_gigantic_384
+=
+torch
+.
+hub
+.
+load
+(
+'facebookresearch/vjepa2'
+,
+'vjepa2_1_vit_gigantic_384'
+)
+Pretrained checkpoints on Huggingface
+You can also use our pretrained checkpoints on
+Huggingface for V-JEPA 2
+.
+from
+transformers
+import
+AutoVideoProcessor
+,
+AutoModel
+hf_repo
+=
+"facebook/vjepa2-vitg-fpc64-256"
+# facebook/vjepa2-vitl-fpc64-256
+# facebook/vjepa2-vith-fpc64-256
+# facebook/vjepa2-vitg-fpc64-256
+# facebook/vjepa2-vitg-fpc64-384
+model
+=
+AutoModel
+.
+from_pretrained
+(
+hf_repo
+)
+processor
+=
+AutoVideoProcessor
+.
+from_pretrained
+(
+hf_repo
+)
+Evaluation Attentive Probes
+We share the trained attentive probes for two of our visual understanding evals (Something-Something v2 and Diving48) and the action anticipation eval EPIC-KITCHENS-100.
+Model
+SSv2
+Diving48
+EK100
+Checkpoint
+Training Config
+Inference Config
+Result
+Checkpoint
+Training Config
+Inference Config
+Result
+Checkpoint
+Training Config
+Inference Config
+Result
+ViT-L/16
+checkpoint
+config
+config
+73.7%
+checkpoint
+config
+config
+89.0%
+checkpoint
+config
+config
+32.7 R@5
+ViT-g/16
+384
+checkpoint
+config
+config
+77.3%
+checkpoint
+config
+config
+90.2%
+checkpoint
+config
+config
+39.7 R@5
+V-JEPA 2-AC
+Our action-conditioned checkpoint was trained from the ViT-g encoder.
+Model
+Download Link
+Training Config
+ViT-g/16
+checkpoint
+config
+Pretrained action-conditioned backbone (via PyTorch Hub)
+Please install
+Pytorch
+,
+timm
+and
+einops
+locally, then run the following to load each model. Installing Pytorch with CUDA support is strongly recommended.
+import
+torch
+vjepa2_encoder
+,
+vjepa2_ac_predictor
+=
+torch
+.
+hub
+.
+load
+(
+'facebookresearch/vjepa2'
+,
+'vjepa2_ac_vit_giant'
+)
+See
+energy_landscape_example.ipynb
+for an example notebook computing the energy landscape of the pretrained action-conditioned backbone using a robot trajectory collected from our lab.
+To run this notebook, you'll need to additionally install
+Jupyter
+and
+Scipy
+in your conda environment.
+Getting Started
+Setup
+conda create -n vjepa2-312 python=3.12
+conda activate vjepa2-312
+pip install .  # or `pip install -e .` for development mode
+Note to macOS users:
+V-JEPA 2 relies on
+decord
+, which does not support macOS (and, unfortunately, is also no longer under development). In order to run the V-JEPA 2 code on macOS, you will need a different
+decord
+implementation. We do not make specific recommendations, although some users have reported the use of
+eva-decord
+(see
+PR 1
+) or
+decord2
+(see
+PR 31
+).  We leave the selection of the
+decord
+package up to the user's discretion.
+Usage Demo
+See
+vjepa2_demo.ipynb
+(Colab Link)
+or
+vjepa2_demo.py
+for an example of how to load both the HuggingFace and PyTorch V-JEPA 2 models and run inference on a sample video to get a sample classification result.
+The script assumes the presence of downloaded model checkpoints so you will need to download the model weights and update the corresponding paths in the script. E.g.:
+wget https://dl.fbaipublicfiles.com/vjepa2/vitg-384.pt -P YOUR_DIR
+wget https://dl.fbaipublicfiles.com/vjepa2/evals/ssv2-vitg-384-64x2x3.pt -P YOUR_DIR
+
+# Then update your model paths in vjepa2_demo.py.
+pt_model_path = YOUR_DIR/vitg-384.pt
+classifier_model_path = YOUR_DIR/ssv2-vitg-384-64x2x3.pt
+
+# Then run the script (assumes your machine has a GPU)
+python -m notebooks.vjepa2_demo
+Probe-based evaluation
+Probe-based evaluation consists in training an attentive probe on top of frozen V-JEPA 2 features. We provide training scripts for training your own probes, and checkpoints to run inference directly.
+Training probes
+Evaluations can be run either locally, or distributed via SLURM. (Running locally is useful for debugging and validation).
+These sample commands launch Something-Something v2 video classification; other evals are launched by specifying the corresponding config.
+Use provided training configs under "Evaluation Attentive Probes". These configs allow to train multiple probes in parallel with various optimization parameters.
+Change filepaths as needed (e.g.
+folder
+,
+checkpoint
+,
+dataset_train
+,
+dataset_val
+) to match locations of data and downloaded checkpoints on your local filesystem.
+Change # nodes and local batch size as needed to not exceed available GPU memory.
+Local
+To run locally, specify the GPUs to use on
+python -m evals.main --fname configs/eval/vitl16/ssv2.yaml \
+  --devices cuda:0 cuda:1
+Distributed
+python -m evals.main_distributed \
+  --fname configs/eval/vitl/ssv2.yaml  \
+  --time 8600 \
+  --account my_account --qos=my_qos
+Inference from existing probes
+Use provided inference configs under
+Evaluation Attentive Probes
+.
+Download the corresponding checkpoint, rename it to 'latest.pt', and create a folder with the checkpoint inside, with the format matching the variables in the config:
+[folder]/[eval_name]/[tag]/latest.pt
+Then run inference, locally or distributed, using the same evaluation commands as above, but with configs from
+configs/inference
+.
+Pretraining
+Likewise, training can also be run locally or distributed. Pretraining and cooldown training phases are
+run with the same command using different configs.
+These sample commands launch initial training of a ViT-L model. Configs for cooldown (or action-conditioned) training
+can be found in the same directory as the config for initial training.
+Local
+python -m app.main --fname configs/train/vitl16/pretrain-256px-16f.yaml \
+  --devices cuda:0
+Distributed
+python -m app.main_distributed \
+  --fname configs/train/vitl16/pretrain-256px-16f.yaml
+  --time 6000
+  --account my_account --qos=my_qos
+Postraining
+Post-training of the action-conditioned model, starting from the pretrained VJEPA 2 backbone, also follows a similar interface, and can be run locally or distributed using
+this config
+.
+We post-train the model starting from the ViT-g/16 backbone.
+Local
+python -m app.main --fname configs/train/vitg16/droid-256px-8f.yaml \
+  --devices cuda:0
+Distributed
+python -m app.main_distributed \
+  --fname configs/train/vitg16/droid-256px-8f.yaml
+  --time 6000
+  --account my_account --qos=my_qos
+Code Structure
+.
+├── app                              # training loops
+│   ├── vjepa                        #   V-JEPA 2 pre-training
+│   ├── vjepa_2_1                    #   V-JEPA 2.1 pre-training
+│   ├── vjepa_droid                  #   training the action-conditioned model
+│   ├── main_distributed.py          #   entrypoint for launch app on slurm cluster
+│   └── main.py                      #   entrypoint for launch app locally on your machine
+├── configs                          # config files with experiment params for training and evaluation
+│   ├── train                        #   pretraining with V-JEPA 2 (phase 1), cooldown (phase 2), and action-conditioned training
+│   ├── train_2_1                    #   pretraining with V-JEPA 2.1 (phase 1), cooldown (phase 2)
+│   └── eval                         #   frozen evaluations
+│   └── inference                    #   inference only frozen evaluations
+├── evals                            # evaluation loops training an attentive probe with frozen backbone...
+│   ├── action_anticipation_frozen   #   action anticipation
+│   ├── image_classification_frozen  #   image understanding
+│   ├── video_classification_frozen  #   video understanding
+│   ├── main_distributed.py          #   entrypoint for distributed evaluations
+│   └── main.py                      #   entrypoint for locally-run evaluations
+├── src                              # the package
+│   ├── datasets                     #   datasets, data loaders, ...
+│   ├── models                       #   model definitions
+│   ├── masks                        #   mask collators, masking utilities, ...
+│   └── utils                        #   shared utilities
+├── tests                            # unit tests for some modules in `src`
+License
+The majority of V-JEPA 2 is licensed under MIT, however portions of the project are available under separate license terms:
+src/datasets/utils/video/randaugment.py
+src/datasets/utils/video/randerase.py
+src/datasets/utils/worker_init_fn.py
+are licensed under the Apache 2.0 license.
+Citation
+If you find this repository useful in your research, please consider giving a star ⭐ and cite the papers:
+@article
+{
+assran2025vjepa2
+,
+title
+=
+{
+V-JEPA~2: Self-Supervised Video Models Enable Understanding, Prediction and Planning
+}
+,
+author
+=
+{
+Assran, Mahmoud and Bardes, Adrien and Fan, David and Garrido, Quentin and Howes, Russell and
+Komeili, Mojtaba and Muckley, Matthew and Rizvi, Ammar and Roberts, Claire and Sinha, Koustuv and Zholus, Artem and
+Arnaud, Sergio and Gejji, Abha and Martin, Ada and Robert Hogan, Francois and Dugas, Daniel and
+Bojanowski, Piotr and Khalidov, Vasil and Labatut, Patrick and Massa, Francisco and Szafraniec, Marc and
+Krishnakumar, Kapil and Li, Yong and Ma, Xiaodong and Chandar, Sarath and Meier, Franziska and LeCun, Yann and
+Rabbat, Michael and Ballas, Nicolas
+}
+,
+journal
+=
+{
+arXiv preprint arXiv:2506.09985
+}
+,
+year
+=
+{
+2025
+}
+}
+@article
+{
+murlabadia2026vjepa2_1
+,
+title
+=
+{
+V-JEPA 2.1: Unlocking Dense Features in Video Self-Supervised Learning
+}
+,
+author
+=
+{
+Mur-Labadia, Lorenzo and Muckley, Matthew and Bar, Amir and Assran, Mahmoud and
+Sinha, Koustuv and Rabbat, Michael and LeCun, Yann and Ballas, Nicolas and Bardes, Adrien
+}
+,
+journal
+=
+{
+arXiv preprint arXiv:2603.14482
+}
+,
+year
+=
+{
+2026
+}
+}
+About
+PyTorch code and models for VJEPA2 self-supervised learning from video.
+Resources
+Readme
+MIT, Apache-2.0 licenses found
+Code of conduct
+Code of conduct
+Contributing
+Contributing
+Security policy
+Security policy
+Activity
+Custom properties
+Stars
+4.6k
+stars
+Watchers
+53
+watching
+Forks
+569
+forks
+Report repository
+Releases
+Packages
+Used by
+Contributors
+Languages
+Footer
+© 2026 GitHub, Inc.
+Footer navigation
+Terms
+Privacy
+Security
+Status
+Community
+Docs
+Contact
+Manage cookies
+Do not share my personal information
+You can’t perform that action at this time.

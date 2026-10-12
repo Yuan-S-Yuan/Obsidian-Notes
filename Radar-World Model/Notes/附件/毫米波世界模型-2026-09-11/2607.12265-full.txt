@@ -1,0 +1,1058 @@
+ 
+ DiffRadar: Differentiable Physics-Aware Radar SLAM with Gaussian Fields 
+ Report GitHub Issue 
+ × 
+ Title: 
+ Content selection saved. Describe the issue below: 
+ Description: 
+ Submit without GitHub 
+ Submit in GitHub 
+ arXiv is now an independent nonprofit! 
+ Learn more 
+ × 
+ Back to arXiv 
+ Why HTML? 
+ Report Issue 
+ Back to Abstract 
+ Download PDF 
+ Abstract. 
+ 1 Introduction 
+ 2 Radar Sensing and Representation 
+ 3 DiffRadar Overview 
+ System Overview 
+ 4 Physics-Aware Radar Representation 
+ 4.1 Gaussian Primitive Model 
+ 4.2 Radar Anisotropy Modeling 
+ 4.3 Directional Backscatter 
+ 5 Differentiable Radar Rendering 
+ 5.1 Range-Azimuth (RA) Rendering 
+ 5.2 Doppler Rendering 
+ 5.3 Unified Optimization Objective 
+ 6 Online SLAM System 
+ 6.1 Primitive Lifecycle 
+ 6.2 Joint Pose-Map Optimization 
+ 7 Evaluation 
+ 7.1 Experimental Setup 
+ 7.2 Benchmark Evaluation on Radarize 
+ 7.3 Controlled Stress Tests on RDST 
+ 7.3.1 Stress-Test Experiments 
+ 7.3.2 Overall SLAM Performance on RDST 
+ 7.4 Runtime and Ablation Analysis 
+ 8 Related Work 
+ 9 Conclusion and Discussion 
+ References 
+ License: CC BY 4.0
+arXiv:2607.12265v1 [cs.RO] 14 Jul 2026 
+DiffRadar: Differentiable Physics-Aware Radar SLAM with Gaussian Fields
+ CCS:  Hardware Signal processing systems CCS:  Computer systems organization Sensors and actuators CCS:  Computer systems organization Robotic autonomy 
+ Gaurav Bagwe
+ Affiliation:  Clemson University , Clemson , South Carolina , USA 
+ email: gbagwe@clemson.edu 
+ , 
+ Xiaoyong (Brian) Yuan
+ Affiliation:  Clemson University , Clemson , South Carolina , USA 
+ email: xiaoyon@clemson.edu 
+ , 
+ Yongji Wu
+ Affiliation:  Clemson University , Clemson , South Carolina , USA 
+ email: yongjiw@clemson.edu 
+ and 
+ Lan Zhang
+ Affiliation:  Clemson University , Clemson , South Carolina , USA 
+ email: lan7@clemson.edu 
+ Abstract. 
+ Radar sensing is increasingly used in mobile systems because it operates reliably under poor lighting, adverse weather, and privacy-sensitive settings where cameras and LiDAR often fail. However, most existing radar SLAM systems estimate motion through scan matching on discretized radar heatmaps, which breaks geometric continuity and fails to capture key radar sensing properties, often leading to unstable pose estimation and degraded mapping in degenerate or dynamically changing environments. We present DiffRadar , a real-time radar SLAM system that models radar observations as a differentiable, physics-aware Gaussian field rather than discrete scans.
+DiffRadar represents the scene as anisotropic Gaussian primitives and renders radar measurements in range–azimuth and Doppler–azimuth spaces through a differentiable radar forward model, enabling joint optimization of robot pose and scene structure directly from radar measurements.
+We implement DiffRadar on commodity FMCW radar hardware and evaluate it on both the public Radarize benchmark and a controlled stress-test suite that targets common radar SLAM failure modes, including corridor degeneracy, motion regime transitions, dynamic clutter, and long-horizon loop closures.
+DiffRadar achieves substantial reductions in trajectory error on the benchmark, with especially large gains under feature-poor corridor motion, while more than doubling map consistency and maintaining real-time performance at 70 FPS. These results show that modeling radar observations directly in the signal domain enables substantially more robust and consistent radar-only SLAM for mobile platforms. 
+ Keywords:  Radar SLAM, mmWave Radar Sensing, Wireless Localization, Gaussian Fields, Differentiable Radar Rendering
+ 1. Introduction 
+ Simultaneous Localization and Mapping (SLAM) is a fundamental capability for mobile systems operating in unfamiliar environments  ( Placed et al., 2023 ; Ress et al., 2024 ; Taketomi et al., 2017 ; Eliazar and Parr, 2003 ) . Autonomous robots, vehicles, and edge devices rely on SLAM to continuously estimate their positions while constructing a map of their surroundings  ( Montemerlo et al., 2002 ; Eliazar and Parr, 2003 ) . Most modern SLAM systems rely on optical sensors such as cameras or LiDAR, which can achieve centimeter-level accuracy in structured scenes  ( Xu et al., 2022 ; Matsuki et al., 2024 ) . However, these sensors degrade significantly under adverse sensing conditions, including poor lighting, fog, glare, or privacy-sensitive environments where optical sensing may be undesirable  ( Brune et al., 2024 ; Pinchon et al., 2018 ) .
+Enabling reliable SLAM under such conditions remains a key challenge for mobile and wireless systems. 
+ Millimeter-wave (mmWave) radar provides a promising sensing modality for robust localization in these scenarios. Radar sensing is largely invariant to lighting conditions and can penetrate common obscurants such as smoke, dust, and fog  ( Lu et al., 2020a ; Lu et al., 2020b ; Sie et al., 2024 ) . Modern mmWave radars are also compact, inexpensive, and increasingly integrated into commodity mobile platforms, making radar an attractive option for RF-based spatial perception when optical sensing is unreliable. 
+ However, radar perception differs fundamentally from optical sensing. Radar observations are sparse, noisy, and anisotropic, providing fine resolution in range but limited resolution in azimuth.
+Existing radar SLAM systems  ( Sie et al., 2024 ; Lu et al., 2020b ; Prabhakara et al., 2023 ; Li et al., 2025 ) 
+typically process radar observations as discretized range–azimuth (RA) heatmaps and estimate motion through modular pipelines such as scan matching or Doppler-based odometry.
+While effective in some environments, this abstraction limits the ability to exploit the underlying physics of radar sensing.
+Discretizing radar observations breaks geometric continuity and often treats radar intensity as isotropic, ignoring directional backscatter and Doppler structure.
+Consequently, motion estimation and mapping are handled in separate modules, reducing robustness when individual sensing cues become unreliable. 
+ At the core of these limitations lies a fundamental abstraction mismatch:
+radar observations are typically treated as images to be processed rather than physical signals governed by radar sensing physics .
+This observation suggests formulating radar SLAM directly in the radar signal domain rather than through discretized image representations.
+In particular, radar-specific properties such as anisotropic measurement uncertainty, directional scattering, and Doppler dynamics are difficult to incorporate within image-based pipelines.
+Figure  1 illustrates this abstraction mismatch. 
+ Figure 1 . From modular radar pipelines to differentiable radar SLAM.
+Existing radar SLAM systems process discretized radar heatmaps and estimate motion through separate modules.
+DiffRadar instead models radar observations as a continuous physics-aware Gaussian field and performs joint pose-map optimization through differentiable rendering. Block diagram comparing conventional radar SLAM with DiffRadar. The top pipeline shows radar frames converted to discretized heatmaps, followed by separate motion-estimation modules and scan matching to produce a map. The bottom pipeline shows DiffRadar representing the scene as a continuous physics-aware Gaussian field, rendering radar measurements differentiably, and jointly optimizing map and trajectory in one loop. 
+ To address this abstraction mismatch, we propose DiffRadar , a real-time radar SLAM system that models radar observations through a differentiable, physics-aware Gaussian field.
+Unlike existing radar SLAM pipelines that operate on discretized radar heatmaps, DiffRadar represents the environment as a continuous field of anisotropic Gaussian primitives and jointly optimizes robot pose and scene structure through a radar-domain forward model. Each primitive encodes scene geometry and radar sensing characteristics, enabling radar measurements to be rendered in RA and DA spaces. 
+ DiffRadar integrates three key components.
+ (1) Physics-aware Gaussian representation models radar scatterers as anisotropic Gaussian primitives whose spatial structure reflects radar sensing characteristics such as range resolution and angular uncertainty.
+ (2) Differentiable radar renderer projects the Gaussian field into RA and DA measurement spaces, enabling gradients to propagate from measurement residuals to scene and pose parameters.
+ (3) Unified pose–map optimization jointly refines the robot trajectory and scene representation by minimizing discrepancies between rendered and measured radar observations. 
+ By grounding radar SLAM in sensing physics, DiffRadar replaces modular heatmap-based processing with a unified differentiable optimization framework that yields stable motion estimation and consistent mapping even in regimes where traditional radar SLAM pipelines are prone to drift or degeneracy.
+Our contributions are summarized as follows: 
+ • 
+ Continuous physics-aware radar representation. 
+We introduce a Gaussian field representation for radar SLAM that models radar observations as continuous primitives rather than discretized heatmaps, enabling smooth geometric modeling and gradient-based optimization over scene structure and motion. 
+ • 
+ Differentiable radar renderer. 
+We design a radar-domain differentiable renderer that projects the Gaussian field into RA and DA measurement spaces while preserving radar sensing physics, allowing measurement residuals to propagate directly to scene and pose parameters. 
+ • 
+ Unified pose-map optimization. 
+We develop a joint optimization framework that refines robot trajectory and radar scene structure simultaneously through differentiable radar measurements, eliminating heuristic scan matching and improving robustness in degenerate sensing conditions. 
+ • 
+ System implementation and evaluation. 
+We implement DiffRadar on commodity FMCW radar hardware and evaluate it on both the public benchmark and a Radar Degeneracy Stress-Test (RDST) suite for radar-specific failure modes, including corridor degeneracy, speed transitions, dynamic clutter, and long-horizon drift.
+DiffRadar achieves up to a 6 × 6\times reduction in benchmark trajectory error and over 20 × 20\times improvement under feature-poor corridor motion, while maintaining real-time performance at 70 FPS and more than doubling map consistency. 
+ 2. Radar Sensing and Representation 
+ Radar Sensing and FMCW Fundamentals 
+Millimeter-wave (mmWave) radars are increasingly accessible due to advances in single-chip frequency-modulated continuous wave (FMCW) technology ( Klarie Felic et al., 2015 ; Texas Instruments, 2020 ; Texas Instruments, 2018 ) .
+These sensors transmit chirps and measure reflected echoes to estimate the range, angle, and Doppler shift of surrounding reflectors.
+For a chirp with slope S S and round-trip delay τ = 2 ​ r / c \tau=2r/c , the beat frequency f b = S ​ τ f_{b}=S\tau determines the target range r r , while radial motion produces a Doppler shift f D = 2 ​ v / λ f_{D}=2v/\lambda .
+A key property of FMCW sensing is its anisotropic spatial resolution : radar achieves high precision in range but much coarser angular resolution due to the limited antenna aperture ( Texas Instruments, 2020 ) . 
+ Limitations of Discrete Radar Representations 
+Conventional radar SLAM systems represent the environment using occupancy grids or RA heatmaps ( Hess et al., 2016 ; Prabhakara et al., 2023 ; Cen and Newman, 2019 ; Hong et al., 2021 ; Sie et al., 2024 ) .
+While convenient for visualization and processing, such discretization poorly reflects the physical structure of radar sensing.
+Radar measurements exhibit correlated uncertainties introduced by beamforming and antenna sidelobes ( Texas Instruments, 2018 ) , yet grid representations treat cells independently and reduce the continuous signal formation process to per-cell intensities.
+Localization is therefore typically performed through scan matching between discrete frames, which can become unstable in feature-sparse or repetitive environments ( Sie et al., 2024 ) .
+Although DA cues can improve odometry, existing approaches still rely on discretized radar heatmaps and modular estimators that separate translation and rotation inference ( Sie et al., 2024 ; Lu et al., 2020b ) . 
+ Towards Differentiable Radar Modeling 
+Recent advances in visual scene representation demonstrate the potential of differentiable modeling.
+In particular, 3D Gaussian Splatting (3DGS) represents scenes using anisotropic Gaussian primitives that can be rendered differentiably through optical alpha-compositing ( Kerbl et al., 2023 ) , enabling efficient optimization for tasks such as view synthesis and visual SLAM ( Yugay et al., 2023 ; Keetha et al., 2024 ; Zhang et al., 2026 ) . 
+ Recent work has explored neural scene representations for radar sensing, including neural radar fields and radar-aware Gaussian representations ( Rafidashti et al., 2025 ; Lei et al., 2024 ; Zhang et al., 2026 ) .
+However, radar signal formation differs fundamentally from optical rendering. Radar echoes arise from additive reflections governed by path loss and directional backscatter rather than optical occlusion, meaning that measurements may combine contributions from multiple scatterers along the same beam. Consequently, optical rendering models such as 3DGS are inconsistent with radar sensing physics. 
+ This observation motivates retaining the continuous Gaussian representation of 3DGS while replacing its optical renderer with a radar-consistent forward model aligned with FMCW sensing and antenna array physics.
+Such a formulation enables analytic gradients through both geometric and Doppler domains, allowing mapping and motion estimation to be optimized jointly within a differentiable framework. This design forms the basis of our DiffRadar system. 
+ Figure 2 . DiffRadar pipeline.
+Radar observations are processed into RA and DA maps, which initialize Gaussian primitives representing the scene.
+A differentiable renderer projects the Gaussian scene into radar measurement space, and residuals between rendered and observed measures drive joint optimization of the scene and trajectory. System pipeline of DiffRadar. Radar sensing produces range-azimuth and Doppler-azimuth maps, which initialize 2D Gaussian primitives. A differentiable radar renderer predicts RA and DA measurements from the Gaussian scene, and residuals between predicted and measured radar maps are used by a joint optimization backend to update both the Gaussian map and the trajectory. 
+ 3. DiffRadar Overview 
+ DiffRadar reformulates radar SLAM as a differentiable optimization problem grounded in radar sensing physics.
+Instead of separating signal processing, motion estimation, and mapping into independent stages, DiffRadar integrates radar measurements, scene representation, and trajectory estimation within a unified optimization framework.
+This design enables scene structure and robot pose to be optimized jointly from radar observations. 
+ Designing such a system introduces three key challenges.
+First, radar observations exhibit anisotropic uncertainty in range and angle and are naturally expressed in polar coordinates, requiring a continuous representation compatible with gradient-based optimization.
+Second, radar measurements depend not only on geometry but also on sensing physics, including directional backscatter, Doppler shifts, and sensor resolution, which must be captured in the scene representation.
+Third, motion estimation and mapping must be tightly coupled so that geometric and Doppler constraints can be exploited simultaneously during optimization. 
+ System Overview 
+ Figure  2 shows DiffRadar architecture, which forms a differentiable radar SLAM pipeline with three tightly coupled stages.
+Sections  4 to  6 describe the scene representation and optimization procedure in detail. 
+ Stage 1: Radar Observation Processing. 
+Raw radar I/Q measurements are processed through standard FMCW signal processing to produce RA and DA radar maps.
+Gaussian primitives are initialized from CFAR detections to provide an initial scene representation. 
+ Stage 2: Differentiable Radar Rendering. 
+The Gaussian scene representation is projected into radar measurement space using a differentiable radar renderer.
+The renderer models radar signal formation using an additive reflection model consistent with FMCW sensing and antenna beam patterns.
+It produces synthetic RA and DA radar maps whose residuals with respect to observed measurements provide gradients for jointly optimizing scene parameters and trajectory. 
+ Stage 3: Joint Optimization Backend. 
+A unified optimization backend minimizes residuals between rendered and observed radar measurements to refine both scene structure and trajectory.
+Range–azimuth observations constrain geometry and orientation, while Doppler measurements provide complementary constraints on translation and velocity. 
+ 4. Physics-Aware Radar Representation 
+ DiffRadar represents the environment as a continuous radar scene field parameterized by Gaussian primitives that encode both spatial geometry and radar scattering behavior.
+This representation allows radar observations to be rendered differentiably, enabling gradient-based refinement of both the scene structure and robot trajectory.
+This section describes the physics-grounded parameterization of these primitives. 
+ 4.1. Gaussian Primitive Model 
+ Figure  3 illustrates the Gaussian primitive used in DiffRadar.
+The environment is represented as a collection of primitives 
+ (1) 
+ G i = { μ i , Σ i , β i , A i ​ ( ϕ ) , α i } , G_{i}=\{\mu_{i},\Sigma_{i},\beta_{i},A_{i}(\phi),\alpha_{i}\}, 
+ where μ i \mu_{i} denotes the spatial mean of primitive i i in the global map frame and Σ i \Sigma_{i} its covariance capturing spatial uncertainty.
+The scalar β i \beta_{i} represents the reflectivity of the primitive, A i ​ ( ϕ ) A_{i}(\phi) models the directional dependence of radar backscatter with respect to azimuth angle ϕ \phi , and α i ∈ [ 0 , 1 ] \alpha_{i}\in[0,1] is a reliability weight derived from the signal-to-noise ratio (SNR). 
+ Each primitive jointly captures spatial geometry, radar sensing anisotropy, and viewpoint-dependent scattering behavior.
+Representing radar scatterers as Gaussian primitives provides a continuous approximation of sparse radar measurements, enabling stable gradients for both pose and map parameters.
+This formulation parallels the use of Gaussian primitives in 3D Gaussian Splatting for differentiable scene modeling in vision-based systems ( Matsuki et al., 2024 ) . 
+ Figure 3 . Physics-aware Gaussian primitive in DiffRadar.
+Each scatterer is modeled as a Gaussian capturing spatial anisotropy, directional backscatter, and contributions to RA and DA measurements. Illustration of a physics-aware Gaussian primitive used to model a radar scatterer. The primitive has anisotropic spatial uncertainty aligned with radar range and azimuth resolution, angle-dependent backscatter, and a contribution to both range-azimuth intensity and Doppler-azimuth response. 
+ 4.2. Radar Anisotropy Modeling 
+ MmWave radars provide fine spatial resolution along range but significantly coarser separation across azimuth due to the limited antenna aperture.
+To capture this anisotropy, DiffRadar models each primitive’s spatial uncertainty using a rotation-scale decomposition 
+ (2) 
+ Σ i = R i ​ S i 2 ​ R i ⊤ , \displaystyle\Sigma_{i}=R_{i}S_{i}^{2}R_{i}^{\top}, 
+ where R i R_{i} rotates the local range-cross-range coordinate system into the global map frame and
+ S i = diag ⁡ ( σ r , σ θ ​ r i ) S_{i}=\mathrm{diag}(\sigma_{r},\sigma_{\theta}r_{i}) encodes the anisotropic spatial scales along the radial and cross-range directions.
+Here r i r_{i} denotes the range from the radar to the primitive, while σ r \sigma_{r} and σ θ \sigma_{\theta} correspond to the radar’s intrinsic sensing resolution.
+We have σ r = c 2 ​ B \sigma_{r}=\frac{c}{2B} and σ θ = λ D \sigma_{\theta}=\frac{\lambda}{D} , where c c is the speed of light, B B the FMCW sweep bandwidth, λ \lambda the wavelength, and D D the effective antenna aperture.
+This construction produces primitives with narrow radial extent and cross-range uncertainty that grows with distance, consistent with the sensing geometry of FMCW radar. 
+ 4.3. Directional Backscatter 
+ Radar reflections depend strongly on viewing direction due to surface geometry and antenna beam patterns.
+To model this effect, DiffRadar represents the azimuth-dependent reflectivity of each primitive using a low-order harmonic expansion
+ A i ​ ( ϕ ) = ∑ k = − K K a k ​ e j ​ k ​ ϕ A_{i}(\phi)=\sum_{k=-K}^{K}a_{k}e^{jk\phi} ,
+where coefficients a k a_{k} capture the directional scattering profile of the primitive.
+In practice, a small order K ≤ 2 K\leq 2 is sufficient to represent the smooth angular variations typically observed in mmWave radar returns while avoiding overfitting to noise.
+The final directional reflectivity of primitive i i is 
+ (3) 
+ R i ​ ( ϕ ) = β i ​ A i ​ ( ϕ ) , \displaystyle R_{i}(\phi)=\beta_{i}A_{i}(\phi), 
+ which provides a continuous approximation of viewpoint-dependent scattering.
+As reflectivity varies with observation angle, changes in pose produce predictable changes in rendered measurements, allowing directional scattering to contribute informative gradients for mapping and localization. 
+ Together, ( Σ i , A i ​ ( ϕ ) , β i ) (\Sigma_{i},A_{i}(\phi),\beta_{i}) provide a physics-aligned parameterization linking spatial geometry with radiometric behavior, enabling coherent optimization of scene structure and sensor motion. 
+ 5. Differentiable Radar Rendering 
+ Given the Gaussian scene representation, DiffRadar predicts radar observations using a physics-consistent differentiable radar renderer.
+Unlike optical rendering in 3D Gaussian Splatting, radar returns accumulate additively from multiple scatterers along each beam.
+The renderer maps scene primitives and robot pose to RA and DA measurements, enabling gradient-based refinement of both scene parameters and trajectory. 
+ 5.1. Range-Azimuth (RA) Rendering 
+ Radar signal propagation is additive: the received power at a beam ( ϕ , r ) (\phi,r) equals the sum of contributions from all illuminated scatterers.
+DiffRadar models this process using a differentiable renderer that projects Gaussian primitives into the radar’s polar observation space: 
+ (4) 
+ I ⁡ ( ϕ , r , t ) = ∑ i 𝒜 t ​ ( i ) ​ α i ​ β i ​ A i ​ ( ϕ ) ​ G i ​ ( r , μ i , 𝐓 t ) , \displaystyle I(\phi,r,t)=\sum_{i}\mathcal{A}_{t}(i)\,\alpha_{i}\,\beta_{i}\,A_{i}(\phi)\,G_{i}(r;\mu_{i},\mathbf{T}_{t}), 
+ where G i ​ ( r , μ i , 𝐓 t ) G_{i}(r;\mu_{i},\mathbf{T}_{t}) denotes a Gaussian kernel centered at the projected range of primitive i i after transforming its mean μ i \mu_{i} by the current pose 𝐓 t \mathbf{T}_{t} .
+The association mask 𝒜 t ​ ( i ) \mathcal{A}_{t}(i) (computed via the visibility mechanism in Section  6 ) ensures that gradients propagate only via physically plausible scatterers, which is important for radar measurements that may include spurious reflections.
+The factor α i \alpha_{i} down-weights unreliable or transient scatterers and is initialized from the normalized SNR.
+Because each primitive is transformed by the current pose estimate, the rendered intensity depends smoothly on both scene parameters and trajectory variables, enabling stable gradient-based optimization. 
+ 5.2. Doppler Rendering 
+ Unlike reflectivity or spatial extent, Doppler arises from the relative motion between the radar and the scene.
+For a primitive at position μ i \mu_{i} , the Doppler shift induced by ego-motion 𝐯 ⁡ ( t ) \mathbf{v}(t) is
+ f D , i ​ ( t ) f_{D,i}(t) = 2 λ ​ 𝐫 ^ i ​ ( t ) ⊤ \frac{2}{\lambda}\hat{\mathbf{r}}_{i}(t)^{\top} 𝐯 ⁡ ( t ) \mathbf{v}(t) ,
+where 𝐫 ^ i ​ ( t ) \hat{\mathbf{r}}_{i}(t) is the unit vector from the radar to the primitive and λ \lambda is the radar wavelength. 
+ Radar systems estimate Doppler per azimuth beam rather than per individual scatterer, since returns from multiple scatterers are aggregated within each beam.
+DiffRadar therefore predicts the Doppler-azimuth (DA) profile by aggregating contributions from all primitives overlapping each beam: 
+ (5) 
+ f ^ D ​ ( ϕ , t ) = ∑ i 𝒜 t ​ ( i ) ​ w i ​ ( ϕ , t ) ​ f D , i ​ ( t ) , \displaystyle\hat{f}_{D}(\phi,t)=\sum_{i}\mathcal{A}_{t}(i)\,w_{i}(\phi,t)\,f_{D,i}(t), 
+ where the weights w i ​ ( ϕ , t ) w_{i}(\phi,t) reflect spatial proximity and radiometric strength.
+In practice, we define w i ​ ( ϕ , t ) w_{i}(\phi,t) ∝ \propto α i ​ β i ​ A i ​ ( ϕ ) \alpha_{i}\beta_{i}A_{i}(\phi) G i ​ ( r , μ i , 𝐓 t ) G_{i}(r;\mu_{i},\mathbf{T}_{t}) ,
+and normalize across all contributing primitives.
+This formulation ties Doppler prediction to the same physical factors governing RA intensity while keeping computation lightweight.
+Doppler residuals provide strong translation-sensitive gradients: modifying μ i \mu_{i} or 𝐯 ⁡ ( t ) \mathbf{v}(t) changes f D , i ​ ( t ) f_{D,i}(t) in directionally informative ways.
+These cues complement the geometric gradients derived from intensity rendering and enable accurate motion estimation even in environments with weak structural features. 
+ Figure 4 . Measured and rendered radar observations used for optimization.
+Left: measured radar maps.
+Middle: maps rendered from the Gaussian scene representation.
+Right: residual maps used in the optimization objective.
+RA intensity (top), DA responses (bottom). Side-by-side comparison of measured radar observations, radar observations rendered from the Gaussian scene representation, and residual maps used for optimization. The top row shows range-azimuth intensity maps and the bottom row shows Doppler-azimuth responses, highlighting how optimization is driven by differences between measured and predicted radar signals. 
+ 5.3. Unified Optimization Objective 
+ DiffRadar jointly optimizes robot pose and Gaussian primitive parameters by minimizing residuals between rendered and measured radar observations: 
+ (6) 
+ ℒ ⁡ ( 𝐓 t , { G i } ) = λ R ​ A ​ ‖ I rend − I meas ‖ 2 2 + λ D ​ A ​ ‖ f ^ D − f D , meas ‖ 2 2 . \displaystyle\mathcal{L}(\mathbf{T}_{t},\{G_{i}\})=\lambda_{RA}\|I_{\text{rend}}-I_{\text{meas}}\|_{2}^{2}+\lambda_{DA}\|\hat{f}_{D}-f_{D,\text{meas}}\|_{2}^{2}. 
+ Figure  4 illustrates this principle: the differentiable radar renderer generates synthetic radar maps whose residuals with respect to measured observations provide gradients for joint pose and scene refinement.
+The RA term enforces geometric consistency between rendered and measured radar intensity, adjusting primitive geometry and pose parameters.
+The Doppler term couples velocity, primitive geometry, and pose through the kinematic projection in Eq. ( 5 ), providing strong translation-sensitive gradients. 
+ Together, Eqs. ( 4 ) and ( 5 ) link scene geometry, radar scattering, and motion through a unified differentiable objective. Section  6 describes how radar-side associations combine with these gradients to enable real-time SLAM. 
+ 6. Online SLAM System 
+ While Sections  4 and  5 define the radar scene representation and differentiable rendering model, this section describes how they are integrated into an online SLAM backend.
+Radar observations are sparse, anisotropic, and Doppler-coupled, making direct optimization challenging.
+DiffRadar addresses this by combining radar-conditioned visibility with differentiable optimization to jointly refine the robot trajectory and Gaussian scene map.
+Algorithm  1 summarizes the online pose–map optimization procedure. 
+ Algorithm 1 DiffRadar Online SLAM 
+ 1: 
+ Incoming radar frames { I t R ​ A , I t D ​ A } \{I_{t}^{RA},I_{t}^{DA}\} 
+ 2: 
+ Estimated poses { 𝐓 t } \{\mathbf{T}_{t}\} and Gaussian map 𝒢 \mathcal{G} 
+ 3: 
+ Initialization: 
+ 4: 
+ Estimate rough initial poses using lightweight radar odometry
+ 5: 
+ Initialize Gaussian primitives from CFAR detections
+ 6: 
+ 𝒢 ← { μ i , Σ i , α i , β i , A i ​ ( ϕ ) } \mathcal{G}\leftarrow\{\mu_{i},\Sigma_{i},\alpha_{i},\beta_{i},A_{i}(\phi)\} 
+ 7: 
+ for each incoming radar frame t t do 
+ 8: 
+   Extract detections and update candidate primitives
+ 9: 
+   Compute association set 𝒜 t \mathcal{A}_{t} using VDRF
+ 10: 
+   Render predicted RA/DA measurements I ^ t R ​ A , f ^ D , t \hat{I}_{t}^{RA},\hat{f}_{D,t} 
+ 11: 
+   Compute residual loss ℒ \mathcal{L} using Eq. ( 6 )
+ 12: 
+   Update pose parameters ( 𝐓 t , 𝐯 ⁡ ( t ) ) (\mathbf{T}_{t},\mathbf{v}(t)) and Gaussian
+ 13: 
+   primitive parameters ( μ i , Σ i , β i , A i ) (\mu_{i},\Sigma_{i},\beta_{i},A_{i}) 
+ 14: 
+   Apply primitive lifecycle management: insert
+ 15: 
+   supported primitives and prune stale ones
+ 16: 
+ return optimized trajectory { 𝐓 t } \{\mathbf{T}_{t}\} and map 𝒢 \mathcal{G} 
+ 6.1. Primitive Lifecycle 
+ The radar front-end converts radar detections into Gaussian primitives that anchor the differentiable SLAM optimization.
+Because mmWave radar measurements contain noise, sidelobes, and multipath artifacts, DiffRadar maintains a stable scene representation through primitive initialization, visibility-conditioned association, and lifecycle management. 
+ Initialization and lifecycle management. 
+CFAR (constant false alarm rate) detections in each RA frame instantiate Gaussian primitives using the parameterization defined in Section  4 .
+Primitive means and covariances inherit the radar’s anisotropic sensing resolution, while reflectivity and reliability are initialized from measured power and SNR.
+Directional scattering coefficients are initialized without prior structure and refined during optimization.
+During online SLAM, primitives are activated only after repeated observation support, stale primitives are removed when no longer visible, and redundant scatterers are merged to maintain a compact and stable scene representation. 
+ Visibility-conditioned association (VDRF). 
+Given the current radar frame, DiffRadar determines which primitives can physically contribute to the measurement using a visibility function 𝒱 t ​ ( i ) ∈ { 0 , 1 } \mathcal{V}_{t}(i)\in\{0,1\} that extends visibility concepts from visual 3DGS to radar sensing.
+A primitive is considered visible when its geometry, angular scattering, and Doppler-consistent motion jointly produce sufficient likelihood under the radar forward model: 
+ 𝒱 t ​ ( i ) = { 1 , p ⁡ ( z t ∣ G i , 𝐓 t ) > τ , 0 , otherwise . \mathcal{V}_{t}(i)=\begin{cases}1,&p(z_{t}\mid G_{i},\mathbf{T}_{t})>\tau,\\
+0,&\text{otherwise}.\end{cases} 
+ The likelihood is factorized as 
+ p ⁡ ( z t ∣ G i , 𝐓 t ) = p ⁡ ( r t ∣ μ i , Σ i ) ​ p ​ ( ϕ t ∣ A i ​ ( ϕ ) ) ​ p ​ ( f D , t ∣ f D , i ​ ( t ) ) , p(z_{t}\mid G_{i},\mathbf{T}_{t})=p(r_{t}\mid\mu_{i},\Sigma_{i})\,p(\phi_{t}\mid A_{i}(\phi))\,p(f_{D,t}\mid f_{D,i}(t)), 
+ where the three terms capture range consistency, angular scattering support, and Doppler-consistent motion for each detection z t = ( r t , ϕ t , f D , t ) z_{t}=(r_{t},\phi_{t},f_{D,t}) .
+The resulting association set 𝒜 t = { i ∣ 𝒱 t ​ ( i ) = 1 } \mathcal{A}_{t}=\{i\mid\mathcal{V}_{t}(i)=1\} determines which primitives participate in the differentiable rendering in Eq. ( 4 ).
+Unlike RGB-based 3DGS where visibility emerges from ray sampling, radar requires explicit physics-conditioned visibility to prevent gradients from propagating through spurious scatterers. 
+ 6.2. Joint Pose-Map Optimization 
+ Given the association set 𝒜 t \mathcal{A}_{t} , DiffRadar jointly refines the radar scene representation and robot trajectory by minimizing the residual objective in Eq. ( 6 ).
+Gradients derived from RA intensity and Doppler measurements update complementary aspects of the scene and motion parameters. 
+ RA intensity residuals primarily constrain the spatial structure of the scene.
+These gradients update the primitive means μ i \mu_{i} and covariances Σ i \Sigma_{i} , shifting primitives toward RA configurations that better explain observed radar returns while preserving radar-consistent anisotropy through the covariance structure in Eq. ( 2 ).
+The same residuals also refine the radiometric parameters of each primitive, including reflectivity β i \beta_{i} and the directional scattering function A i ​ ( ϕ ) A_{i}(\phi) , allowing each primitive to learn a continuous azimuth-dependent backscatter pattern consistent with the measurements. 
+ Doppler residuals provide motion-sensitive constraints.
+Because Doppler depends on both primitive geometry and ego-motion 𝐯 ⁡ ( t ) \mathbf{v}(t) , minimizing Doppler error refines the velocity estimate while simultaneously adjusting primitive positions in translation-sensitive directions.
+These kinematic gradients complement the geometric constraints from RA measurements and significantly improve pose estimation in environments with sparse structural features. 
+ Figure 5 . Gaussian scene map constructed by DiffRadar.
+Top: optimized Gaussian primitives (pink) representing radar scatterers.
+Middle: distances between trajectory states and nearby primitives.
+Bottom: reconstructed radar map along the estimated trajectory. Visualization of the Gaussian scene map estimated by DiffRadar. The top panel shows optimized Gaussian primitives representing radar scatterers, the middle panel shows distances between trajectory states and nearby primitives, and the bottom panel shows the reconstructed radar map along the estimated trajectory. 
+ Optimization proceeds through alternating pose and map refinement.
+With the map fixed, trajectory parameters ( 𝐓 t , 𝐯 ⁡ ( t ) ) (\mathbf{T}_{t},\mathbf{v}(t)) are updated to explain the current radar frame.
+With the pose fixed, gradients update primitive parameters including geometry ( μ i , Σ i ) (\mu_{i},\Sigma_{i}) , reflectivity β i \beta_{i} , and directional scattering A i ​ ( ϕ ) A_{i}(\phi) .
+After each update, primitive covariances are reprojected to maintain the radar-consistent anisotropic structure defined in Eq. ( 2 ).
+Figure  5 illustrates the Gaussian scene map produced during SLAM.
+The optimized primitives form a structured radar representation that supports differentiable rendering and consistent pose–map refinement along the estimated trajectory.
+The resulting Gaussian scene field enables consistent joint estimation of trajectory and radar map structure. 
+ 7. Evaluation 
+ We evaluate DiffRadar across four aspects:
+(i) SLAM accuracy,
+(ii) robustness under radar degeneracy,
+(iii) map fidelity, and
+(iv) runtime efficiency.
+Experiments are conducted on two complementary datasets.
+We first evaluate trajectory accuracy on the public Radarize benchmark to enable direct comparison with prior radar SLAM systems.
+Second, we introduce a controlled degeneracy stress-test suite that isolates radar-specific failure regimes rarely captured in existing SLAM benchmarks, including corridor degeneracy, motion regime transitions, dynamic clutter, and long-horizon loop closures.
+Across these experiments, we evaluate trajectory accuracy, robustness under degeneracy and dynamic clutter, map consistency, and runtime performance. 
+ 7.1. Experimental Setup 
+ Figure 6 . Representative environments in the RDST stress-test suite.
+From left to right: a long feature-poor corridor, zig-zag motion with lateral excitation,
+in-place rotation sequences, and dynamic clutter with moving pedestrians.
+Additional cases, including scripted speed transitions and long loop closures ( > > 100 m),
+are evaluated but not visualized here. Example environments and motion regimes from the RDST stress-test suite. The figure shows representative cases including a long feature-poor corridor, zig-zag motion with lateral excitation, in-place rotation, and dynamic clutter with moving pedestrians, illustrating challenging conditions used to evaluate radar SLAM robustness. 
+ Datasets. 
+We evaluate on two datasets.
+ (1) Radarize benchmark. 
+For direct comparison with prior radar SLAM systems, we use the public Radarize dataset ( Sie et al., 2024 ) , which provides synchronized RA and DA measurements and is widely used for radar-only odometry and SLAM evaluation.
+We follow the original dataset splits.
+Pseudo ground-truth trajectories are obtained from Intel RealSense T265 visual-inertial odometry; evaluation uses planar ( x , y , ψ ) (x,y,\psi) components after SE(2) alignment.
+ (2) Radar Degeneracy Stress-Test (RDST) Suite. 
+To evaluate radar SLAM under controlled failure regimes, we construct a RDST suite consisting of 52 trajectories collected across two indoor sites (approximately 1.8 km total) using handheld and cart-mounted platforms.
+These trajectories introduce motion and sensing conditions designed to expose challenging radar SLAM regimes, including
+(i) zig-zag motion with lateral excitation,
+(ii) pure in-place rotations,
+(iii) dynamic clutter with moving humans,
+(iv) scripted speed transitions (slow → \rightarrow fast → \rightarrow slow), and
+(v) long loop closures exceeding 100 m.
+Figure  6 shows representative scenarios.
+Ground-truth trajectories are obtained using stereo/RGB-D visual-inertial SLAM and aligned to the radar frame via SE(2). 
+ Hardware and radar processing. 
+Experiments use commodity 77 GHz FMCW radar platforms.
+For the Radarize benchmark, we use the TI IWR1843 radar config employed in the original dataset collection ( Sie et al., 2024 ) .
+For the RDST dataset, we collect data using a TI AWR1843BOOST radar with a different antenna configuration and mounting setup. 
+ For each radar frame, we compute (i) a RA intensity map and (ii) a DA map.
+To ensure fair comparison on the public benchmark, we follow Radarize-style preprocessing settings, including comparable maximum range, range resolution, angular binning, and frame rate ( Sie et al., 2024 ) .
+DiffRadar consumes the same RA/DA inputs but refines pose and map estimates through differentiable radar rendering residuals instead of discrete scan matching.
+Unless otherwise stated, hyperparameters remain fixed across datasets. 
+ Implementation details. 
+DiffRadar is implemented in PyTorch as an online fixed-lag SLAM optimizer over a dynamic Gaussian map. Each radar scatterer is represented by a Gaussian primitive with learnable position, anisotropic covariance, and reflectivity, initialized from RA detections and jointly refined with platform pose.
+We optimize a sliding window of 8–12 frames using alternating pose and map updates with Adam and a robust Huber loss; Doppler consistency provides a velocity prior, while short-term motion regularization improves temporal stability.
+To keep the online map bounded, new primitives are confirmed only after persistent multi-view support and low-confidence or stale primitives are pruned during execution.
+Unless otherwise stated, the same optimization and map-management settings are used across all datasets and experiments; after stabilization, the active map typically contains approximately 100 100 Gaussian primitives at any given time, although over the full sequence the system may instantiate thousands cumulatively as old primitives are pruned or merged. 
+ Metrics. 
+We report Absolute Trajectory Error (ATE) and Relative Error (RE) for both translation and yaw.
+ATE is computed after global SE(2) alignment to the reference trajectory, while RE is computed on fixed-length sub-trajectories.
+Loop drift is measured at loop closure and normalized by trajectory length (m per 100 m).
+For the RDST stress tests, we additionally evaluate robustness under controlled radar failure modes.
+ Corridor stall rate measures the fraction of frames where the estimated translation magnitude falls below ϵ \epsilon while ground-truth motion exceeds ϵ \epsilon .
+ Pure-rotation yaw error measures final yaw deviation after scripted in-place rotations.
+ Speed-change error captures transient pose or velocity errors following scripted slow ↔ \leftrightarrow fast transitions.
+ Dynamic-clutter robustness measures ATE and RE degradation as the number of moving humans increases (0, 2, 4). 
+ To evaluate map quality, we report Map consistency (MapCons) , defined as the overlap between projected radar maps and occupancy derived from depth sensing, and Vertical artifact rate (V-Artifact) , the fraction of reconstructed primitives violating inferred floor or ceiling constraints. 
+ Finally, we report system efficiency including steady-state runtime, stage-wise latency, end-to-end frame rate (FPS), and scalability with respect to the number of active Gaussian primitives and the fixed-lag optimization window. 
+ Baselines. 
+We compare DiffRadar against three representative baselines:
+(i) Radarize , a radar-only SLAM system that combines Doppler-based translation estimation with correlation or learning-based rotation estimation on RA/DA heatmaps ( Sie et al., 2024 ) ;
+(ii) milliEgo , a radar–inertial odometry system that fuses mmWave radar with IMU measurements ( Lu et al., 2020b ) ;
+(iii) RNIN , a neural inertial navigation method based on recurrent modeling of IMU sequences ( Chen et al., 2021 ) .
+Where feasible, we re-run baselines under identical preprocessing settings; otherwise we report published results and mark them with  † \dagger . 
+ 7.2. Benchmark Evaluation on Radarize 
+ Table 1 . End-to-end SLAM trajectory accuracy (public benchmark) .
+ † \dagger indicates reported values. 
+ Method 
+ ATE t ↓ \downarrow (m) 
+ ATE ψ ↓ \downarrow (rad) 
+ RE t ↓ \downarrow (m) 
+ RE ψ ↓ \downarrow (rad) 
+ RNIN † 
+ 3.299 
+ 0.541 
+ 0.020 
+ 0.522 
+ milliEgo † 
+ 3.900 
+ 0.808 
+ 0.022 
+ 0.780 
+ Radarize † 
+ 0.606 
+ 0.116 
+ 0.017 
+ 0.113 
+ DiffRadar 
+ 0.103 
+ 0.084 
+ 0.025 
+ 0.034 
+ End-to-End SLAM Accuracy. 
+We first evaluate DiffRadar on the public Radarize benchmark using the same evaluation protocol as prior work.
+Table  1 summarizes trajectory accuracy across all sequences.
+Overall, DiffRadar achieves the best global trajectory accuracy among all evaluated methods on the Radarize benchmark.
+In particular, DiffRadar reduces translational ATE from 0.606 0.606 m (Radarize) to 0.103 0.103 m, corresponding to roughly a 6 × 6\times improvement, while also achieving the lowest rotational error among all methods.
+These improvements arise from jointly optimizing RA and DA measurements within a physics-aware differentiable radar model.
+Doppler observations provide strong translation-sensitive constraints, while RA rendering residuals stabilize orientation and enforce map consistency.
+Optimizing both signals within a unified pose–map framework enables DiffRadar to maintain stable trajectory estimates even in geometrically ambiguous environments such as long corridors. 
+ DiffRadar exhibits slightly higher relative translation error (RE t ) than Radarize.
+This difference reflects the design trade-off between local odometry accuracy and global trajectory consistency.
+Radarize estimates instantaneous translation directly from Doppler measurements, which yields strong short-term motion estimates.
+In contrast, DiffRadar jointly optimizes pose and scene parameters, prioritizing globally consistent trajectories and significantly reducing long-horizon drift. 
+ Figure 7 . Top-down trajectory comparison on three Radarize sequences (units in meters).
+Columns show a narrow corridor sequence, a long L-shaped corridor trajectory, and a hallway intersection with multiple turns.
+Radarize (blue) accumulates drift in corridor segments and around turns, while DiffRadar (red) closely follows the reference trajectory (black). Top-down trajectory plots for three representative benchmark sequences: a narrow corridor, a long L-shaped corridor, and a hallway intersection with multiple turns. In each case, DiffRadar stays closer to the reference trajectory, while Radarize shows larger drift in straight corridors and around turns. 
+ Figure 8 . Radar map reconstruction comparison.
+Columns show Radarize, ground truth, and DiffRadar.
+Top: long corridor sequence with limited lateral structure.
+Bottom: square-loop trajectory requiring consistent loop closure.
+DiffRadar produces sharper and more geometrically consistent radar maps. Map reconstruction comparison for two scenarios, with columns for Radarize, ground truth, and DiffRadar. The top row shows a long corridor sequence and the bottom row shows a square-loop trajectory. Radarize produces blur, duplication, and geometric distortion, while DiffRadar reconstructs sharper and more consistent map structure. 
+ Qualitative Results. 
+Figure  7 compares estimated trajectories for three representative Radarize sequences.
+The scenes include a feature-poor corridor, a long corridor with a sharp turn, and a hallway intersection with multiple turns.
+Such environments are challenging for radar SLAM due to limited lateral structure and motion ambiguity.
+Radarize accumulates noticeable drift along long corridors and near turns.
+In contrast, DiffRadar remains closely aligned with the reference trajectory, indicating that joint pose–map optimization improves motion estimation stability under challenging radar conditions. 
+ Figure  8 compares reconstructed radar maps for two representative scenarios.
+In the long corridor sequence, the Radarize baseline produces blurred and duplicated structures due to accumulated trajectory drift, while DiffRadar reconstructs a cleaner corridor layout with consistent boundaries.
+In the square-loop trajectory, baseline pipelines exhibit noticeable geometric distortions along the loop, indicating inconsistent pose estimates.
+DiffRadar instead preserves the overall loop structure and produces a more coherent radar map, demonstrating that joint pose-map optimization produces more globally consistent radar maps. 
+ 7.3. Controlled Stress Tests on RDST 
+ Beyond standard benchmarking, we evaluate DiffRadar under controlled stress conditions using the RDST dataset introduced in Section  7.1 .
+RDST serves as a diagnostic evaluation suite that isolates radar-specific challenges, including motion degeneracy, rapid motion changes, dynamic clutter, and long-horizon trajectory drift.
+For fairness, all baselines are evaluated using their publicly released implementations with identical preprocessing pipelines, and learning-based baselines are retrained on the Radarize dataset using the same training splits.
+Across these regimes, DiffRadar consistently achieves lower trajectory error and more stable behavior than heatmap-based radar SLAM pipelines.
+The results show that explicitly modeling radar sensing physics enables robust pose estimation even under motion degeneracy, dynamic interference, and long-horizon drift. 
+ 7.3.1. Stress-Test Experiments 
+ We evaluate DiffRadar under progressively challenging regimes, from motion observability to dynamic interference and long-horizon consistency. 
+ Table 2 . E1. Motion observability under zig-zag excitation. Cart-mounted and handheld trajectories. 
+ Method 
+ ATE t ↓ \downarrow 
+ ATE ψ ↓ \downarrow 
+ RE t ↓ \downarrow 
+ RE ψ ↓ \downarrow 
+ (m) 
+ (rad) 
+ (m) 
+ (rad) 
+ Cart 
+ Radarize 
+ 0.830 
+ 0.161 
+ 0.008 
+ 0.036 
+ DiffRadar 
+ 0.039 
+ 0.030 
+ 0.011 
+ 0.012 
+ Walk 
+ Radarize 
+ 0.536 
+ 0.133 
+ 0.013 
+ 0.040 
+ DiffRadar 
+ 0.085 
+ 0.060 
+ 0.025 
+ 0.032 
+ Figure 9 . E1. Zig-zag excitation in a corridor.
+Left: Radarize reconstruction showing streak artifacts from multipath and scan degeneracy.
+Middle: DiffRadar reconstruction with spatially consistent scatterers.
+Right: trajectory comparison against ground truth. DiffRadar closely follows the reference trajectory while Radarize exhibits noticeable drift. Two line plots for a handheld speed-transition experiment. The top plot compares ground-truth and estimated velocity profiles over time, showing the imposed motion-regime changes. The bottom plot shows translation error over time, where DiffRadar remains near zero with small fluctuations while Radarize exhibits large transient error spikes after speed changes. 
+ E1. Motion observability (zig-zag excitation). 
+We evaluate motion observability in feature-poor corridors using scripted zig-zag trajectories that introduce lateral excitation.
+Such motion exposes a common radar SLAM failure mode: when lateral structure is limited, scan-matching pipelines struggle to constrain translation.
+Table  2 reports trajectory accuracy for cart-mounted and handheld runs.
+DiffRadar dramatically improves global trajectory accuracy.
+For cart trajectories, translational ATE decreases from 0.830 m to 0.039 m (over 20 × 20\times improvement), while for handheld runs ATE decreases from 0.536 m to 0.085 m.
+REs remain comparable between methods.
+As discussed in Section  7.2 , Radarize’s direct Doppler-based odometry can yield slightly lower short-term RE t , while DiffRadar focuses on globally consistent optimization that substantially reduces trajectory drift. 
+ Figure  9 illustrates the qualitative behavior.
+Radarize produces streak artifacts and noticeable trajectory drift due to scan degeneracy, whereas DiffRadar reconstructs spatially consistent scatterers and closely follows the ground-truth trajectory.
+These results suggest that jointly optimizing pose and scene structure helps resolve motion ambiguity in feature-poor radar environments. 
+ Table 3 . E2. Motion dynamics under scripted speed transitions. Cart-mounted and handheld trajectories. 
+ Method 
+ Peak post-transition 
+ translation error ↓ \downarrow (m) 
+ ATE ↓ \downarrow (m) 
+ Cart 
+ Radarize 
+ 1.421 
+ 1.069 
+ DiffRadar 
+ 0.206 
+ 0.148 
+ Walk 
+ Radarize 
+ 7.717 
+ 3.933 
+ DiffRadar 
+ 0.356 
+ 0.159 
+ (a) Ground-truth and estimated velocity profiles. 
+ (b) Translation error during motion-regime change. 
+ Figure 10 . E2. Velocity profile and translation error during handheld speed transitions. Qualitative comparison for zig-zag motion in a corridor. The left panel shows a Radarize map with strong streaking and multipath artifacts, the middle panel shows a cleaner DiffRadar map with more spatially consistent scatterers, and the right panel shows trajectories against ground truth, with DiffRadar following the true path more closely and Radarize drifting away. 
+ E2. Motion dynamics (speed transitions). 
+We evaluate robustness to motion-regime changes using scripted slow → \rightarrow fast → \rightarrow slow and fast → \rightarrow slow → \rightarrow fast schedules along identical trajectories.
+Such transitions produce abrupt Doppler magnitude changes to destabilize radar odometry pipelines.
+Table  3 reports peak post-transition translation error and overall ATE.
+DiffRadar substantially reduces transient errors following speed transitions.
+For handheld trajectories, peak translation error decreases from 7.72 m to 0.36 m, while overall ATE drops from 3.93 m to 0.16 m.
+Similar improvements are observed for cart-mounted runs.
+These results indicate that the differentiable radar rendering model allows DiffRadar to maintain stable motion estimation under rapidly changing velocity regimes, whereas the baseline suffers large transient drift after speed transitions.
+Figure  10 illustrates the handheld experiment.
+The velocity profile confirms the imposed speed transitions, while the error plot shows that DiffRadar maintains stable estimation with significantly smaller transient spikes than Radarize. 
+ E3. Degenerate motion (in-place rotation). 
+We evaluate the degenerate-motion regime using scripted pure rotations at fixed angular velocities.
+In this setting, translational Doppler cues vanish, and orientation must be inferred purely from spatial map consistency.
+Table  4 reports final yaw error and yaw drift rate.
+DiffRadar significantly improves orientation estimation, reducing final yaw error from 2.69 rad to 0.051 rad and yaw drift from 0.098 rad/s to 0.002 rad/s.
+This improvement arises as DiffRadar jointly optimizes pose and map structure, allowing spatial consistency constraints to stabilize orientation even when motion cues are degenerate. 
+ Table 4 . E3. Degenerate motion under in-place rotation. 
+ Method 
+ Final Yaw Error ↓ \downarrow (rad) 
+ Yaw Drift ↓ \downarrow (rad/s) 
+ Radarize 
+ 2.6919 
+ 0.098 
+ DiffRadar 
+ 0.051 
+ 0.002 
+ Table 5 . E4. Environmental interference under dynamic clutter (0, 2, and 4 pedestrians). 
+ Pedestrians 
+ Method 
+ ATE t ↓ \downarrow (m) 
+ MapCons ↑ \uparrow (%) 
+ 0 
+ Radarize 
+ 1.820 
+ 40.59 
+ DiffRadar 
+ 0.085 
+ 94.78 
+ 2 
+ Radarize 
+ 1.755 
+ 46.32 
+ DiffRadar 
+ 0.104 
+ 93.72 
+ 4 
+ Radarize 
+ 1.344 
+ 47.65 
+ DiffRadar 
+ 0.103 
+ 94.90 
+ E4. Environmental interference (dynamic clutter). 
+We evaluate robustness under dynamic interference by introducing pedestrians crossing the radar field of view along the same trajectory.
+Experiments are conducted with increasing numbers of moving actors (0, 2, and 4).
+Table  5 reports trajectory error and map consistency.
+DiffRadar maintains stable performance under dynamic clutter, with ATE increasing only slightly from 0.085 m to 0.103 m as the number of pedestrians increases.
+In contrast, Radarize exhibits substantially larger trajectory errors across all settings.
+DiffRadar also preserves high map consistency (approximately 94%), whereas Radarize produces maps with significantly lower structural consistency (40–47%).
+These results suggest that the visibility-conditioned radar field representation helps suppress transient scatterers caused by moving objects. 
+ Table 6 . E5. Long-horizon consistency under loop closures (>100 m). Cart-mounted & handheld trajectories. 
+ Method 
+ Loop Drift ↓ \downarrow (m/100m) 
+ ATE ↓ \downarrow (m) 
+ Cart 
+ Radarize 
+ 20.438 
+ 2.921 
+ DiffRadar 
+ 0.511 
+ 0.017 
+ Walk 
+ Radarize 
+ 26.438 
+ 6.295 
+ DiffRadar 
+ 1.385 
+ 0.031 
+ E5. Long-horizon consistency (loop closures). 
+We evaluate long-horizon consistency using trajectories with loops exceeding 100 m and repeated revisits.
+Table  6 reports loop drift and trajectory ATE for cart-mounted and handheld runs.
+DiffRadar dramatically reduces global drift.
+For cart-mounted runs, loop drift decreases from 20.44 m/100 m to 0.51 m/100 m, while ATE drops from 2.92 m to 0.017 m.
+Similar improvements are observed for handheld trajectories.
+These results indicate that jointly optimizing pose and scene structure enables DiffRadar to maintain globally consistent trajectories over long horizons, whereas scan-matching pipelines accumulate substantial drift. 
+ Table 7 . End-to-end SLAM trajectory accuracy on RDST. 
+ Method 
+ ATE t ↓ \downarrow (m) 
+ ATE ψ ↓ \downarrow (rad) 
+ RE t ↓ \downarrow (m) 
+ RE ψ ↓ \downarrow (rad) 
+ Radarize 
+ 0.823 
+ 0.162 
+ 0.024 
+ 0.172 
+ DiffRadar 
+ 0.129 
+ 0.051 
+ 0.036 
+ 0.035 
+ Table 8 . Map fidelity and artifact metrics on RDST. 
+ Method 
+ Loop Drift ↓ \downarrow 
+ MapCons ↑ \uparrow (%) 
+ V-Artifact ↓ \downarrow (%) 
+ (m/100m) 
+ Radarize 
+ 0.35 
+ 42.59 
+ 53.74 
+ DiffRadar 
+ 0.18 
+ 94.78 
+ 38.61 
+ 7.3.2. Overall SLAM Performance on RDST 
+ Beyond regime-specific stress tests, we evaluate overall SLAM performance across the RDST dataset.
+Table  7 summarizes trajectory accuracy averaged across all sequences.
+DiffRadar substantially improves global localization accuracy, achieving over a 6 × 6\times reduction in translational ATE and a 3 × 3\times reduction in rotational ATE compared with Radarize.
+Although Radarize achieves slightly lower relative translation error (RE t ) due to its direct Doppler-based odometry estimation, DiffRadar significantly reduces accumulated trajectory drift through joint pose–map optimization.
+We further evaluate map fidelity and structural consistency.
+As shown in Table  8 , DiffRadar more than doubles map consistency (43% → \rightarrow 95%) while also reducing loop drift and vertical artifacts.
+These results indicate that the robustness gains observed in the controlled stress tests translate to more accurate trajectories and structurally consistent maps in realistic deployment scenarios. 
+ 7.4. Runtime and Ablation Analysis 
+ Runtime Analysis. 
+We evaluate the runtime efficiency of DiffRadar and compare it with Radarize.
+Table  9 reports steady-state system performance measured on the Radarize dataset after map stabilization.
+FPS reflects end-to-end SLAM throughput after initialization warm-up.
+DiffRadar achieves real-time performance while maintaining higher accuracy.
+In steady state, DiffRadar processes frames at 70 FPS compared with 55 FPS for Radarize.
+Despite optimizing a differentiable radar field representation, the system remains efficient due to two design choices: (i) the compact Gaussian scene representation, which avoids storing dense radar heatmaps, and (ii) a fixed-lag optimization window that bounds per-frame computation.
+DiffRadar also maintains a substantially smaller memory footprint, requiring only 40 MB for the map compared with 162 MB for Radarize. 
+ Importantly, this efficiency remains stable over long trajectories.
+As demonstrated in the RDST long-horizon experiments (Table  6 ), DiffRadar maintains globally consistent trajectories on loops exceeding 100 m while operating in real time.
+These results indicate that DiffRadar scales well with trajectory length and remains practical for extended deployments. 
+ Table 9 . Steady-state runtime comparison. Initialization denotes offline preprocessing before SLAM execution. FPS measures end-to-end SLAM throughput after map stabilization. 
+ Method 
+ Initialization Time (hrs) 
+ FPS ↑ \uparrow 
+ Map Size (MB) 
+ Radarize 
+ 3.56 
+ 55 
+ 162 
+ DiffRadar 
+ 1.35 
+ 70 
+ 40 
+ Table 10 . Ablation study on the public benchmark. 
+ Method 
+ ATE t ↓ \downarrow 
+ ATE ψ ↓ \downarrow 
+ RE t ↓ \downarrow 
+ RE ψ ↓ \downarrow 
+ (m) 
+ (rad) 
+ (m) 
+ (rad) 
+ Full DiffRadar 
+ 0.034 
+ 0.054 
+ 0.020 
+ 0.022 
+ No Doppler residual 
+ 0.078 
+ 0.264 
+ 0.011 
+ 0.033 
+ No RA residual 
+ 0.093 
+ 0.067 
+ 0.007 
+ 0.066 
+ No Anisotropic covariance 
+ 0.085 
+ 0.135 
+ 0.013 
+ 0.032 
+ No Visibility gating 
+ 0.085 
+ 0.134 
+ 0.012 
+ 0.027 
+ Calibration ± \pm 5% 
+ 0.092 
+ 0.156 
+ 0.013 
+ 0.029 
+ Ablation Study. 
+We analyze how key design components affect SLAM accuracy using the Radarize benchmark.
+Table  10 reports trajectory accuracy after removing individual components from the full system.
+The ablation highlights the complementary roles of Doppler and spatial radar measurements.
+Removing Doppler residuals substantially degrades translational accuracy, while removing RA residuals degrades both translation and orientation estimation, confirming that Doppler cues and spatial radar structure jointly constrain motion.
+Physics-aware modeling further stabilizes optimization: replacing anisotropic covariance with isotropic covariance or removing visibility gating both increase trajectory errors, indicating that modeling radar sensing anisotropy and enforcing physically consistent visibility are important for accurate pose–map optimization.
+DiffRadar also remains robust to moderate calibration noise, as perturbing radar calibration parameters ( D , B D,B ) by ± 5 % \pm 5\% causes only moderate degradation. 
+ Some variants exhibit slightly lower RE despite worse global accuracy.
+This occurs because removing constraints can locally smooth short-term motion estimates while introducing larger long-horizon drift, which is reflected in increased ATE.
+Overall, the results confirm that each component contributes to accurate and stable radar SLAM. 
+ 8. Related Work 
+ Prior work on radar-based mapping can be broadly divided into three categories:
+(i) radar SLAM and odometry systems,
+(ii) learning-based radar perception, and
+(iii) differentiable scene representations for radar sensing. 
+ Radar SLAM and Doppler Odometry. 
+Radar SLAM systems typically estimate motion by matching scans or features extracted from range–azimuth measurements.
+Early work demonstrated radar-only ego-motion estimation using scan registration or graph matching between radar returns ( Cen and Newman, 2018 ; Cen and Newman, 2019 ; Checchin et al., 2010 ; Hong et al., 2021 ) .
+Subsequent systems improved robustness through probabilistic estimation, learned feature extraction, and outlier-resistant odometry pipelines ( Barnes et al., 2020 ; Burnett et al., 2021b ; Lim et al., 2023 ; Adolfsson et al., 2021 ; Hilger et al., 2024 ) .
+More recent approaches incorporate Doppler measurements for improved motion estimation ( Sie et al., 2024 ; Han et al., 2025 ; Burnett et al., 2021a ; Gentil et al., 2025 ; Kubelka et al., 2024 ) , while radar–inertial systems fuse radar sensing with IMU measurements for improved trajectory estimation ( Amodeo et al., 2024 ) .
+However, most prior pipelines operate on discretized radar images or point representations and rely on scan matching rather than a differentiable forward model ( Sie et al., 2024 ; Lu et al., 2020b ; Prabhakara et al., 2023 ; Gentil et al., 2025 ) . 
+ Learning-Based Radar Perception. 
+Deep learning has been widely applied to radar perception and odometry.
+Many approaches estimate ego-motion from range–Doppler or radar tensor representations using convolutional or recurrent neural networks ( Lu et al., 2020b ; Lu et al., 2020a ; Sie et al., 2024 ) .
+Other works attempt to improve spatial resolution or densify radar observations through learned representations and generative models, such as diffusion-based methods that jointly infer scene structure and motion from radar measurements ( Wang et al., 2025 ; Prabhakara et al., 2023 ) .
+These approaches typically rely on supervised training and treat the radar sensing process implicitly. 
+ Differentiable Scene Representations. 
+Differentiable scene representations such as neural radiance fields and 3D Gaussian Splatting enable continuous modeling of scene geometry and sensor poses through differentiable rendering ( Kerbl et al., 2023 ; Keetha et al., 2024 ; Matsuki et al., 2024 ; Zhang et al., 2026 ) .
+Recent work has extended neural or Gaussian representations to radar sensing, including neural radar fields and SAR imaging models ( Rafidashti et al., 2025 ; Lei et al., 2024 ; Zhang et al., 2025 ; Giacomini et al., 2025 ) , as well as Gaussian-based radar perception and sensor fusion methods ( Kung et al., 2025 ; Xiao et al., 2025 ; Montiel-Marín et al., 2026 ; Xiao et al., 2024 ) .
+However, these systems focus primarily on rendering, reconstruction, or multi-sensor perception rather than radar-only SLAM grounded in a physics-consistent radar forward model.
+ In contrast , DiffRadar integrates an FMCW-consistent radar forward model into a differentiable Gaussian scene representation, enabling joint optimization of robot pose and scene structure directly from radar measurements ( Keetha et al., 2024 ; Matsuki et al., 2024 ) . 
+ 9. Conclusion and Discussion 
+ Conclusion. 
+We presented DiffRadar, a real-time radar SLAM system that models radar sensing as a differentiable physics-aware Gaussian field.
+By jointly optimizing sensing physics, scene structure, and ego-motion within a unified representation, DiffRadar enables robust radar-native SLAM while maintaining real-time performance on commodity mmWave hardware.
+Experiments across benchmarks and controlled stress tests demonstrate substantial improvements in accuracy and robustness under challenging conditions.
+These results suggest that integrating radar sensing physics with differentiable scene representations provides a promising direction for next-generation radar SLAM systems. 
+ Limitations. 
+Despite these improvements, several deployment and evaluation considerations remain:
+(i) Our evaluation uses a specific commodity FMCW radar configuration with a fixed operating range, antenna layout, and sensing parameters; adapting DiffRadar to substantially different radar hardware or sensing settings may require additional calibration or parameter tuning.
+(ii) Although DiffRadar shows robustness under moderate dynamic clutter (Section  7.3 ), environments with dense moving objects may still produce inconsistent radar returns that affect pose estimation. 
+ References 
+ Adolfsson et al. (2021) 
+ D. Adolfsson, M. Magnusson, A. Alhashimi, A. J. Lilienthal, and H. Andreasson 
+ CFEAR radarodometry: conservative filtering for efficient and accurate radar odometry .
+ In 2021 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS) ,
+ pp. 5462–5469 .
+ External Links: Document 
+ Cited by: §8 .
+ Amodeo et al. (2024) 
+ F. Amodeo, L. Merino, and F. Caballero 
+ 4D radar-inertial odometry based on gaussian modeling and multi-hypothesis scan matching .
+ arXiv preprint arXiv:2412.13639 .
+ Cited by: §8 .
+ Barnes et al. (2020) 
+ D. Barnes, R. Weston, and I. Posner 
+ Masking by moving: learning distraction-free radar odometry from pose information .
+ In Proceedings of the Conference on Robot Learning ,
+ Proceedings of Machine Learning Research , Vol. 100 , pp. 303–316 .
+ External Links: Link 
+ Cited by: §8 .
+ Brune et al. (2024) 
+ M. Brune, T. Meisen, and A. Pomp 
+ Survey of deep learning-based methods for fmcw radar odometry and ego-localization .
+ Applied Sciences 14 ( 6 ), pp. 2267 .
+ Cited by: §1 .
+ Burnett et al. (2021a) 
+ K. Burnett, A. P. Schoellig, and T. D. Barfoot 
+ Do we need to compensate for motion distortion and doppler effects in spinning radar navigation? .
+ IEEE Robotics and Automation Letters 6 ( 2 ), pp. 771–778 .
+ External Links: Document 
+ Cited by: §8 .
+ Burnett et al. (2021b) 
+ K. Burnett, D. J. Yoon, A. P. Schoellig, and T. D. Barfoot 
+ Radar odometry combining probabilistic estimation and unsupervised feature learning .
+ arXiv preprint arXiv:2105.14152 .
+ Cited by: §8 .
+ Cen and Newman (2019) 
+ S. H. Cen and P. Newman 
+ Radar-only ego-motion estimation in difficult settings via graph matching .
+ In 2019 International Conference on Robotics and Automation (ICRA) ,
+ pp. 298–304 .
+ Cited by: §2 ,
+ §8 .
+ Cen and Newman (2018) 
+ S. H. Cen and P. Newman 
+ Precise ego-motion estimation with millimeter-wave radar under diverse and challenging conditions .
+ In 2018 IEEE International Conference on Robotics and Automation (ICRA) ,
+ pp. 6045–6052 .
+ External Links: Document 
+ Cited by: §8 .
+ Checchin et al. (2010) 
+ P. Checchin, F. Gérossier, C. Blanc, R. Chapuis, and L. Trassoudaine 
+ Radar scan matching slam using the fourier-mellin transform .
+ In Field and Service Robotics ,
+ pp. 151–161 .
+ External Links: Document 
+ Cited by: §8 .
+ Chen et al. (2021) 
+ D. Chen, N. Wang, R. Xu, W. Xie, H. Bao, and G. Zhang 
+ RNIN-vio: robust neural inertial navigation aided visual-inertial odometry in challenging scenes. .
+ In ISMAR ,
+ pp. 275–283 .
+ Cited by: §7.1 .
+ Eliazar and Parr (2003) 
+ A. Eliazar and R. Parr 
+ DP-slam: fast, robust simultaneous localization and mapping without predetermined landmarks .
+ In IJCAI ,
+ Vol. 3 , pp. 1135–1142 .
+ Cited by: §1 .
+ Gentil et al. (2025) 
+ C. L. Gentil, L. Brizi, D. Lisus, X. Qiao, G. Grisetti, and T. D. Barfoot 
+ Dro: doppler-aware direct radar odometry .
+ arXiv preprint arXiv:2504.20339 .
+ Cited by: §8 .
+ Giacomini et al. (2025) 
+ E. Giacomini, L. Di Giammarino, L. De Rebotti, G. Grisetti, and M. R. Oswald 
+ Splat-loam: gaussian splatting lidar odometry and mapping .
+ In Proceedings of the IEEE/CVF International Conference on Computer Vision ,
+ pp. 27630–27639 .
+ Cited by: §8 .
+ Han et al. (2025) 
+ Z. Han, S. Yang, M. Zhu, F. Zhang, S. Xu, M. Ghaffari, and J. Wang 
+ Equi-ro: a 4d mmwave radar odometry via equivariant networks .
+ arXiv preprint arXiv:2509.20674 .
+ Cited by: §8 .
+ Hess et al. (2016) 
+ W. Hess, D. Kohler, H. Rapp, and D. Andor 
+ Real-time loop closure in 2d lidar slam .
+ In 2016 IEEE international conference on robotics and automation (ICRA) ,
+ pp. 1271–1278 .
+ Cited by: §2 .
+ Hilger et al. (2024) 
+ M. Hilger, N. Mandischer, and B. Corves 
+ RaNDT slam: radar slam based on intensity-augmented normal distributions transform .
+ In 2024 IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS) ,
+ pp. 7831–7838 .
+ Cited by: §8 .
+ Hong et al. (2021) 
+ Z. Hong, Y. Petillot, A. Wallace, and S. Wang 
+ Radar slam: a robust slam system for all weather conditions .
+ arXiv preprint arXiv:2104.05347 .
+ Cited by: §2 ,
+ §8 .
+ Keetha et al. (2024) 
+ N. Keetha, J. Karhade, K. M. Jatavallabhula, G. Yang, S. Scherer, D. Ramanan, and J. Luiten 
+ Splatam: splat track & map 3d gaussians for dense rgb-d slam .
+ In Proceedings of the IEEE/CVF conference on computer vision and pattern recognition ,
+ pp. 21357–21366 .
+ Cited by: §2 ,
+ §8 .
+ Kerbl et al. (2023) 
+ B. Kerbl, G. Kopanas, T. Leimkühler, G. Drettakis, et al. 
+ 3d gaussian splatting for real-time radiance field rendering. .
+ ACM Trans. Graph. 42 ( 4 ), pp. 139–1 .
+ Cited by: §2 ,
+ §8 .
+ Klarie Felic et al. (2015) 
+ G. Klarie Felic, R. Evans, J. Li, E. Skafidas, et al. 
+ Single-chip millimeter wave radar. .
+ Microwave Journal 58 ( 1 ).
+ Cited by: §2 .
+ Kubelka et al. (2024) 
+ V. Kubelka, E. Fritz, and M. Magnusson 
+ Do we need scan-matching in radar odometry? .
+ In 2024 IEEE International Conference on Robotics and Automation (ICRA) ,
+ pp. 13710–13716 .
+ External Links: Document 
+ Cited by: §8 .
+ Kung et al. (2025) 
+ P. Kung, S. Harisha, R. Vasudevan, A. Eid, and K. A. Skinner 
+ RadarSplat: radar gaussian splatting for high-fidelity data synthesis and 3d reconstruction of autonomous driving scenes .
+ arXiv preprint arXiv:2506.01379 .
+ Cited by: §8 .
+ Lei et al. (2024) 
+ Z. Lei, F. Xu, J. Wei, F. Cai, F. Wang, and Y. Jin 
+ SAR-nerf: neural radiance fields for synthetic aperture radar multiview representation .
+ IEEE Transactions on Geoscience and Remote Sensing 62 , pp. 1–15 .
+ Cited by: §2 ,
+ §8 .
+ Li et al. (2025) 
+ Z. Li, W. Wang, Q. Shen, Y. Zhao, and Z. Fang 
+ Super4DR: 4d radar-centric self-supervised odometry and gaussian-based map optimization .
+ arXiv preprint arXiv:2512.09608 .
+ Cited by: §1 .
+ Lim et al. (2023) 
+ H. Lim, K. Han, G. Shin, G. Kim, S. Hong, and H. Myung 
+ Orora: outlier-robust radar odometry .
+ arXiv preprint arXiv:2303.01876 .
+ Cited by: §8 .
+ Lu et al. (2020a) 
+ C. X. Lu, S. Rosa, P. Zhao, B. Wang, C. Chen, J. A. Stankovic, N. Trigoni, and A. Markham 
+ See through smoke: robust indoor mapping with low-cost mmwave radar .
+ In Proceedings of the 18th International Conference on Mobile Systems, Applications, and Services ,
+ pp. 14–27 .
+ Cited by: §1 ,
+ §8 .
+ Lu et al. (2020b) 
+ C. X. Lu, M. R. U. Saputra, P. Zhao, Y. Almalioglu, P. P. De Gusmao, C. Chen, K. Sun, N. Trigoni, and A. Markham 
+ MilliEgo: single-chip mmwave radar aided egomotion estimation via deep sensor fusion .
+ In Proceedings of the 18th Conference on Embedded Networked Sensor Systems ,
+ pp. 109–122 .
+ Cited by: §1 ,
+ §1 ,
+ §2 ,
+ §7.1 ,
+ §8 ,
+ §8 .
+ Matsuki et al. (2024) 
+ H. Matsuki, R. Murai, P. H. Kelly, and A. J. Davison 
+ Gaussian splatting slam .
+ In Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition ,
+ pp. 18039–18048 .
+ Cited by: §1 ,
+ §4.1 ,
+ §8 .
+ Montemerlo et al. (2002) 
+ M. Montemerlo, S. Thrun, D. Koller, B. Wegbreit, et al. 
+ FastSLAM: a factored solution to the simultaneous localization and mapping problem .
+ Aaai/iaai 593598 ( 2 ), pp. 593–598 .
+ Cited by: §1 .
+ Montiel-Marín et al. (2026) 
+ S. Montiel-Marín, M. Antunes-García, F. Sánchez-García, Á. Llamazares, H. Caesar, and L. M. Bergasa 
+ GaussianCaR: gaussian splatting for efficient camera-radar fusion .
+ In Proceedings of the IEEE International Conference on Robotics and Automation ,
+ Note: arXiv preprint arXiv:2602.08784 
+ Cited by: §8 .
+ Pinchon et al. (2018) 
+ N. Pinchon, O. Cassignol, A. Nicolas, F. Bernardin, P. Leduc, J. Tarel, R. Brémond, E. Bercier, and J. Brunet 
+ All-weather vision for automotive safety: which spectral band? .
+ In International Forum on Advanced Microsystems for Automotive Applications ,
+ pp. 3–15 .
+ Cited by: §1 .
+ Placed et al. (2023) 
+ J. A. Placed, J. Strader, H. Carrillo, N. Atanasov, V. Indelman, L. Carlone, and J. A. Castellanos 
+ A survey on active simultaneous localization and mapping: state of the art and new frontiers .
+ IEEE Transactions on Robotics 39 ( 3 ), pp. 1686–1705 .
+ Cited by: §1 .
+ Prabhakara et al. (2023) 
+ A. Prabhakara, T. Jin, A. Das, G. Bhatt, L. Kumari, E. Soltanaghai, J. Bilmes, S. Kumar, and A. Rowe 
+ High resolution point clouds from mmwave radar .
+ In 2023 IEEE International Conference on Robotics and Automation (ICRA) ,
+ pp. 4135–4142 .
+ Cited by: §1 ,
+ §2 ,
+ §8 ,
+ §8 .
+ Rafidashti et al. (2025) 
+ M. Rafidashti, J. Lan, M. Fatemi, J. Fu, L. Hammarstrand, and L. Svensson 
+ Neuradar: neural radiance fields for automotive radar point clouds .
+ In Proceedings of the Computer Vision and Pattern Recognition Conference ,
+ pp. 2488–2498 .
+ Cited by: §2 ,
+ §8 .
+ Ress et al. (2024) 
+ V. Ress, W. Zhang, D. Skuddis, N. Haala, and U. Soergel 
+ Slam for indoor mapping of wide area construction environments .
+ arXiv preprint arXiv:2404.17215 .
+ Cited by: §1 .
+ Sie et al. (2024) 
+ E. Sie, X. Wu, H. Guo, and D. Vasisht 
+ Radarize: enhancing radar slam with generalizable doppler-based odometry .
+ In Proceedings of the 22nd Annual International Conference on Mobile Systems, Applications and Services ,
+ pp. 331–344 .
+ Cited by: §1 ,
+ §1 ,
+ §2 ,
+ §7.1 ,
+ §7.1 ,
+ §7.1 ,
+ §7.1 ,
+ §8 ,
+ §8 .
+ Taketomi et al. (2017) 
+ T. Taketomi, H. Uchiyama, and S. Ikeda 
+ Visual slam algorithms: a survey from 2010 to 2016 .
+ IPSJ transactions on computer vision and applications 9 ( 1 ), pp. 16 .
+ Cited by: §1 .
+ Texas Instruments (2018) 
+ Texas Instruments 
+ The fundamentals of millimeter wave radar sensors .
+ Note: https://www.ti.com/lit/an/swra553/swra553.pdf Application Report SWRA553 
+ Cited by: §2 ,
+ §2 .
+ Texas Instruments (2020) 
+ Texas Instruments 
+ IWR1843 single-chip 76-ghz to 81-ghz mmwave radar sensor integrating dsp, mcu and radar accelerator .
+ Note: https://www.ti.com/product/IWR1843 Accessed: 2026-03 
+ Cited by: §2 .
+ Wang et al. (2025) 
+ S. Wang, X. Luo, Y. Xie, and W. Wang 
+ SDDiff: boost radar perception via spatial-doppler diffusion .
+ arXiv preprint arXiv:2506.16936 .
+ Cited by: §8 .
+ Xiao et al. (2024) 
+ R. Xiao, W. Liu, Y. Chen, and L. Hu 
+ Liv-gs: lidar-vision integration for 3d gaussian splatting slam in outdoor environments .
+ IEEE Robotics and Automation Letters 10 ( 1 ), pp. 421–428 .
+ Cited by: §8 .
+ Xiao et al. (2025) 
+ R. Xiao, W. Liu, Y. Zhang, Y. Chen, J. Chen, Z. Wang, and L. Hu 
+ Rad-gs: radar-vision integration for 3d gaussian splatting slam in outdoor environments .
+ IEEE Robotics and Automation Letters 10 ( 12 ), pp. 13359–13366 .
+ Cited by: §8 .
+ Xu et al. (2022) 
+ J. Xu, H. Cao, Z. Yang, L. Shangguan, J. Zhang, X. He, and Y. Liu 
+ { \{ swarmmap } \} : Scaling up real-time collaborative visual { \{ slam } \} at the edge .
+ In 19th USENIX Symposium on Networked Systems Design and Implementation (NSDI 22) ,
+ pp. 977–993 .
+ Cited by: §1 .
+ Yugay et al. (2023) 
+ V. Yugay, Y. Li, T. Gevers, and M. R. Oswald 
+ Gaussian-slam: photo-realistic dense slam with gaussian splatting .
+ arXiv preprint arXiv:2312.10070 .
+ Cited by: §2 .
+ Zhang et al. (2025) 
+ J. Zhang, Z. Li, C. Wang, and B. Wen 
+ RF4D: neural radar fields for novel view synthesis in outdoor dynamic scenes .
+ arXiv preprint arXiv:2505.20967 .
+ Cited by: §8 .
+ Zhang et al. (2026) 
+ L. Zhang, H. Sun, S. Berweger, C. Gentile, and R. Q. Hu 
+ RF-3dgs: wireless channel modeling with radio radiance field and 3d gaussian splatting .
+ IEEE Transactions on Wireless Communications 25 , pp. 10419–10433 .
+ Cited by: §2 ,
+ §2 ,
+ §8 .
+ Experimental support, please
+ view the build logs 
+ for errors. Generated by
+ L
+ A 
+ T
+ E 
+ xml 
+ .
+ Instructions for reporting errors 
+ We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+ support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+ methods listed below: 
+ Click the "Report Issue" ( 
+ ) button, located in the page header. 
+ Tip: You can select the relevant text first, to include it in your report. 
+ Our team has already identified the following issues . We appreciate your time reviewing and reporting rendering errors we
+ may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+ should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+ all. 
+ Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion , and welcome developer contributions . 
+ We gratefully acknowledge support from
+ our major funders ,
+ member institutions , ,
+ and all contributors.
+ About 
+ · 
+ Help 
+ · 
+ Contact 
+ · 
+ Subscribe 
+ · 
+ Copyright 
+ · 
+ Privacy 
+ · 
+ Accessibility 
+ · 
+ Operational Status (opens in new tab) 
+ Major funding support from 

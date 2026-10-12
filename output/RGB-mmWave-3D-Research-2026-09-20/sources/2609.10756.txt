@@ -1,0 +1,3290 @@
+
+
+
+GRADE: Single-Frame Generative Radar Depth Estimation Under Visual Degradation
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  
+    
+      Report GitHub Issue
+      ×
+    
+
+    
+      Title:
+      
+
+      
+Content selection saved. Describe the issue below:
+
+      Description:
+      
+    
+
+    
+      Submit without GitHub
+      Submit in GitHub
+    
+  
+
+    
+    arXiv is now an independent nonprofit!
+    Learn more
+    ×
+  
+
+
+  
+    
+      Back to arXiv
+    
+  
+  
+  
+    Why HTML?
+    
+      
+        
+      
+      Report Issue
+    
+    
+      
+        
+        
+      
+      Back to Abstract
+    
+    
+    
+      
+        
+      
+      Download PDF
+    
+    
+      
+        
+        
+      
+    
+    
+    
+      
+        
+      
+    
+    
+    
+      
+        
+          
+          
+        
+      
+      
+        
+          
+          
+        
+      
+      
+        
+          
+          
+        
+      
+    
+  
+
+
+
+
+Abstract.
+
+1 Introduction
+
+2 Related Work
+
+3 System Design
+
+
+3.1 Overview
+
+3.2 Radar Depth Module
+
+3.3 Diffusion Depth Refinement Module
+
+3.4 RGB Visual Guidance Module
+
+
+4 Implementation
+
+
+4.1 Dataset
+
+4.2 Radar Preprocessing
+
+4.3 Training Setup
+
+
+5 Evaluation
+
+
+5.1 Evaluation Setup
+
+5.2 Depth Prediction Quality
+
+5.3 Stability Under Varying Smoke Density
+
+5.4 Ablation Studies
+
+
+5.4.1 Contribution of Each Module
+
+5.4.2 Impact of Doppler.
+
+5.4.3 Impact of Gradient Loss on Radar Depth
+
+5.4.4 Impact of 3D Reconstruction Loss
+
+5.4.5 Sampling Steps and Runtime
+
+
+5.5 Performance Across Radar Sparsity and Range
+
+5.6 Performance Across Scene Complexity
+
+
+6 Discussion and Limitations
+
+7 Conclusion
+
+References
+
+
+
+
+  
+    License: CC BY-NC-SA 4.0
+  
+  
+arXiv:2609.10756v1 [cs.CV] 09 Sep 2026
+
+
+
+GRADE: Single-Frame Generative Radar Depth Estimation Under Visual Degradation
+Conference: The 32nd Annual International Conference on Mobile Computing and Networking; October 26–30, 2026; Austin, TX, USAThe 32nd Annual International Conference on Mobile Computing and Networking (MobiCom ’26), October 26–30, 2026, Austin, TX, USADOI: 10.1145/3795866.3844478ISBN: 979-8-4007-2505-0/2026/10CCS: Computer systems organization RoboticsCCS: Computing methodologies 3D imagingCCS: Human-centered computing Ubiquitous and mobile computing systems and tools
+
+
+Bin Zhao
+
+
+
+email: bz35@rice.edu
+
+Affiliation: Rice University
+
+, 
+Patrick Chiou
+
+
+
+email: pc82@rice.edu
+
+Affiliation: Rice University
+
+ and 
+Nakul Garg
+
+
+
+email: nakul@rice.edu
+
+Affiliation: Rice University
+
+© cc
+
+Abstract.
+    
+
+Dense 3D depth perception fails under smoke, fog, and darkness because optical sensors cannot penetrate airborne particulates.
+mmWave radar remains usable and measures range accurately under these conditions, but its small aperture limits angular resolution. We present GRADE, which grounds a pretrained generative prior in single-frame radar geometry to estimate high-fidelity metric depth. GRADE first maps raw 4D radar spectra to coarse metric depth. A latent diffusion backbone then recovers structural detail while conditioning every denoising step on this estimate. A pixel-space adapter uses residual camera cues when available and is trained across clear, smoke-degraded, and occluded inputs so the full output approaches the radar-conditioned path as visibility degrades. Trained and evaluated on ∼{\sim}95K frames across 12 buildings with real smoke, GRADE achieves an MAE of 0.303 m in clear scenes and 0.313 m under smoke, outperforming existing baselines.
+Code and datasets are available at https://phi-lab-rice.github.io/GRADE.
+  
+
+
+Keywords: mmWave radar, depth imaging, all-condition perception
+††cc-license: by
+
+
+1. Introduction
+
+
+
+Motivation.
+Robotic navigation, AR-guided assembly, and search-and-rescue depend on real-time 3D reconstruction of the surrounding geometry (Xiong et al., 2017; Wang et al., 2020; Wijayathunga et al., 2023; Maier et al., 2012; Ganj et al., 2024). Cameras and LiDAR provide detailed depth under clear conditions  (Lin et al., 2025; Ke et al., 2024), but smoke and fog attenuate visible and near-infrared light, and passive cameras require ambient illumination (Dreissig et al., 2023; Secci and Ceccarelli, 2020; Bijelic et al., 2018). A first responder in smoke or a robot in dust can therefore lose optical depth when it is needed most.
+mmWave radar provides a complementary measurement. At 77 GHz, it requires no illumination and remains usable through smoke, fog, and dust (Guan et al., 2020; Prabhakara et al., 2023). Single-chip FMCW hardware also supports compact mobile platforms (Kim et al., 2026). These properties make radar the natural candidate for the geometric backbone of depth perception under visual degradation. The remaining challenge is fidelity: can a small radar aperture recover the detail these applications require?
+
+
+
+The resolution bottleneck.
+The angular resolution of a mmWave radar is governed by its aperture, and a commercial single-chip device with a small virtual antenna array produces depth estimates that are angularly coarse and extremely sparse (Huang et al., 2025a; Lai et al., 2024). This is why walls may appear as blurred regions, furniture edges are usually absent, and small objects can be missed entirely (Prabhakara et al., 2023).
+The output captures the metric layout of a scene but its geometric structure is lost. This gap limits AR overlays, obstacle boundary delineation, and 3D mapping.
+
+
+
+Why single-frame?
+Multi-frame fusion and SAR improve angular resolution when controlled motion and accurate pose are available. These assumptions can fail under irregular wearable motion, on small drones without reliable odometry, and in stop-and-go emergency response, where geometry is needed before a scan completes. GRADE targets this per-frame regime and remains complementary to SAR when its acquisition assumptions hold.
+
+
+
+
+Clear
+
+
+
+
+
+
+
+Medium Smoke
+
+
+
+
+
+
+
+Heavy Smoke
+
+
+
+
+
+
+
+
+
+Input RGB
+
+
+
+Ground Truth
+
+
+
+GRADE (Ours)
+
+
+
+GRT (Huang et al., 2025a)
+
+
+
+RadarCam-Depth (Li et al., 2024)
+
+
+
+CaFNet (Sun et al., 2024)
+
+
+
+DA3 (Lin et al., 2025)
+
+
+Figure 1. GRADE estimates depth from clear through heavy-smoke conditions while preserving more scene structure than the evaluated baselines.
+
+
+
+Prior approaches and their assumptions.
+Prior work falls into three paradigms, each limited by a core assumption. Multi-modal fusion methods (Sun et al., 2024; Singh et al., 2023; Wang et al., 2025; Huang et al., 2025b; Palladin et al., 2024) compensate for radar sparsity by fusing it with a dense camera stream, treating the camera as the primary feature source. When the camera degrades, the backbone collapses: Depth Anything 3 (Lin et al., 2025) sees its Chamfer Distance rise from 0.196 m2 to 4.407 m2 under smoke (>>22×\times). SAR systems (Lai et al., 2024; Saadat et al., 2020; Dodds et al., 2025; Gao et al., 2021) achieve high resolution by synthesizing large virtual apertures through controlled motion. PanoRadar (Lai et al., 2024) forms a 9,600-element cylindrical array via rotation, achieving LiDAR-comparable imaging, but SAR requires sub-wavelength positioning accuracy (λ/2=1.9\lambda/2=1.9 mm at 79 GHz) and sufficient spatial displacement, which delays immediate depth on static or stop-and-go platforms and becomes difficult under irregular motion or unreliable odometry. Single-frame radar methods  (Huang et al., 2025a; Prabhakara et al., 2023; Zhou et al., 2025) eliminate both optical dependence and motion requirements. GRT (Huang et al., 2025a) predicts 3D occupancy from a single frame, but its output remains bounded by the physical aperture (LPIPS above 0.44). To our knowledge, prior single-frame radar systems have not combined egocentric 3D depth, generative priors and degraded-vision operation.
+
+
+
+Leveraging generative priors.
+A compelling opportunity to close this gap without enlarging the aperture comes from vision foundation models. Diffusion models pretrained on web-scale image and depth data encode rich structural priors about how surfaces terminate, edges connect, and objects relate spatially (Rombach et al., 2022; Ke et al., 2024; He et al., 2025). Marigold (Ke et al., 2024) and Lotus (He et al., 2025) showed that repurposing these priors for monocular depth yields state-of-the-art perceptual quality. In this paper we ask whether these learned world priors can be grounded in the metric geometry that radar measures, producing high-fidelity 3D depth from a single radar frame without SAR, without motion, and without a reliable camera. This reframing, from “improving radar resolution” to “anchoring pretrained generative knowledge in single-frame radar geometry,” is the central idea of this paper.
+
+
+
+Technical challenges.
+Realizing this idea is nontrivial. Three fundamental challenges must be solved.
+(C1) The radar-to-vision domain gap. Raw 4D radar spectra are complex-valued RF tensors entirely outside the training distribution of any vision foundation model. Applying a pretrained diffusion backbone directly to radar data produces incoherent outputs; the signal must be explicitly translated into a vision-compatible depth representation first. (C2) Hallucination under geometric ambiguity. Single-frame sparse-to-dense reconstruction is one-to-many. When the conditioning signal is ambiguous, the diffusion prior can generate a visually plausible but inaccurate depth map. For instance, in our experiments (see Fig. 6) the model correctly identifies a staircase-like structure but places it at the wrong location. The prior knows what belongs indoors but not where in this specific scene.
+(C3) Leveraging degraded visual cues without dependence. A degraded RGB image often retains edges and contrasts sufficient to suppress hallucination, yet naive fusion (Sun et al., 2024; Wang et al., 2025; Singh et al., 2023) that treats RGB as a symmetric input collapses when the camera fails. CaFNet’s CD increases from 0.174 to 1.846 m2 from clear to smoke in our evaluation (Sun et al., 2024). Our goal is to use visual cues when available while retaining the radar-conditioned prediction when the image is unusable.
+
+
+
+Our approach.
+We present GRADE11
+              1
+              
+              
+              
+            GRADE stands for Generative RAdar Depth Estimation, a two-stage framework that grounds pretrained generative priors in single-frame radar geometry for high-fidelity metric depth under visual degradation. In Stage 1, a Radar Depth Module translates the raw 4D radar spectrum into a coarse, metrically grounded depth image via a transformer encoder-decoder, bridging the RF-to-vision domain gap (§3.2). In Stage 2, a Diffusion Depth Refinement Module conditions a pretrained latent diffusion backbone on this radar depth, recovering structural detail through learned world priors while remaining anchored to the radar’s metric geometry at every denoising step (§3.3). To suppress hallucination, an RGB Visual Guidance Module operates in parallel: a ControlNet-style adapter extracts residual spatial cues from the camera in pixel space and injects them via zero-initialized skip connections (§3.4).
+Training across clear, smoke-degraded, and fully occluded inputs exposes the adapter to different levels of visual evidence. As visibility degrades, the full model’s output approaches the radar-conditioned prediction; §5.4.1 quantifies where visual guidance helps.
+
+
+
+
+
+Summary of results.
+Our dataset contains approximately 95K synchronized radar-camera-depth frames across 12 campus buildings, with over 40K frames under real smoke.
+We evaluate more than 25K frames from unseen buildings against six camera-only, radar-only, and radar-camera fusion baselines. GRADE obtains an MAE of 0.303 m in clear scenes and 0.313 m under smoke, with LPIPS of 0.126 and 0.137. Under heavy smoke, its Chamfer Distance is 0.104 m2, 40% below GRT (0.173 m2) and 24% below GRT+Image (0.137 m2); CaFNet and DA3 reach 3.503 m2 and 7.796 m2.
+Figure 1 presents outputs across varying smoke densities against these baselines.
+Overall, we make the following contributions:
+
+
+• 
+
+
+We introduce GRADE, the first system to apply diffusion-based generative refinement to single-frame (non-SAR) radar depth in egocentric 3D. GRADE produces dense metric depth under visual degradation by grounding pretrained vision foundation model priors in radar geometry.
+
+
+• 
+
+
+We design a radar-to-depth translation stage that bridges the domain gap between 4D radar spectra and vision-domain representations, providing persistent metric grounding throughout the diffusion process and constraining refinement with the measured radar layout.
+
+
+• 
+
+
+We propose a pixel-space residual visual guidance mechanism via a ControlNet-style adapter with zero-initialized skip connections. Trained with randomized degradation, it contributes spatial precision proportionally to available visual evidence without explicit mode switching.
+
+
+• 
+
+
+We validate building-disjoint generalization over 25K frames with real smoke and varying smoke densities, achieving the best results across all metrics, with median MAE changing by 3.3% from clear (0.303 m) to smoke (0.313 m). We will open-source the dataset, source code, and model weights.
+
+
+
+
+
+
+2. Related Work
+
+
+
+Table 1 summarizes the main differences from prior work.
+
+
+
+
+
+
+Method
+
+
+
+Robust
+Smoke
+
+
+
+3D
+Depth
+
+
+
+Single
+Frame
+
+
+
+Vision
+Prior
+
+
+Specialized Hardware & Restoration
+
+
+
+Thermal / LiDAR (Qwake Technologies, 2025; Ouster, Inc., 2021)
+
+∘\circ
+✓
+∘\circ
+✗
+
+
+
+Inpainting (Lugmayr et al., 2022; Saharia et al., 2022)
+
+✗
+✗
+∘\circ
+✓
+
+Multi-Modal Fusion
+
+
+
+Radar-Camera (Sun et al., 2024; Singh et al., 2023; Wang et al., 2025)
+
+✗
+✓
+✗
+✗
+
+
+
+Radar-LiDAR/NIR (Huang et al., 2025b; Palladin et al., 2024)
+
+∘\circ
+✓
+✗
+✗
+
+Radar-Only Perception
+
+
+
+SAR (PanoRadar) (Lai et al., 2024)
+
+✓
+✓
+✗
+✗
+
+
+
+SAR (Millicam) (Saadat et al., 2020)
+
+✓
+✓
+✗
+✗
+
+
+
+Single-Frame (GRT) (Huang et al., 2025a)
+
+✓
+✓
+✓
+✗
+
+
+
+Radar cGAN (MilliMap) (Lu et al., 2020)
+
+✓
+✗
+✗
+✗
+
+Generative Models for Depth
+
+
+
+Monocular Diff. (Ke et al., 2024; He et al., 2025; Yang et al., 2025)
+
+✗
+✓
+∘\circ
+✓
+
+
+
+Radar Diff. (RadarSFD) (Zhao and Garg, 2026)
+
+✓
+✗
+✓
+✓
+
+
+
+GRADE (Ours)
+
+✓
+✓
+✓
+✓
+
+Table 1. Related work summary.
+
+
+
+Depth Under Visual Degradation.
+Thermal cameras (Qwake Technologies, 2025) and multi-echo LiDAR (Ouster, Inc., 2021) extend optical-band sensing but remain attenuated by dense smoke (Bijelic et al., 2020) and provide no metric depth under uniform heating. Image restoration (Engin et al., 2018; Guo et al., 2021; Liang et al., 2021; Zamir et al., 2021) and diffusion inpainting (Lugmayr et al., 2022; Saharia et al., 2022) require residual visual signal; they fail when the optical path is blocked. These approaches remain coupled to optical availability, the failure regime GRADE targets.
+
+
+
+Multi-Modal Radar Fusion.
+Camera-radar (Sun et al., 2024; Wang et al., 2025; Long et al., 2021; Singh et al., 2023) and radar-LiDAR/NIR stacks (Huang et al., 2025b; Palladin et al., 2024; Yang et al., 2025) compensate for radar sparsity by treating the optical sensor as the primary feature source. This assumption breaks under degradation: CaFNet’s Chamfer Distance rises from 0.174 m2 to 1.85 m2 under smoke in our evaluation, and LiDAR stacks are too bulky for compact mobile platforms.
+GRADE reverses this dependency: radar supplies the metric estimate, while RGB provides an auxiliary correction when usable.
+
+
+
+Synthetic Aperture Radar.
+SAR achieves high resolution via coherent accumulation over sensor displacement (Gao et al., 2021; Yanik et al., 2020). PanoRadar (Lai et al., 2024) reaches LiDAR-comparable 3D quality through dense smoke via mechanical rotation; Millicam (Saadat et al., 2020) relaxes constraints with IMU trajectories. The fundamental limitation here is that SAR requires physical displacement (λ/2=1.9\lambda/2=1.9 mm at 79 GHz) and temporal accumulation, precluding per-frame depth on static platforms.
+GRADE instead uses learned priors to refine depth when controlled displacement or accurate relative pose is unavailable.
+
+
+
+Single-Frame Radar Perception.
+Static and single-shot methods (Zhou et al., 2025; Prabhakara et al., 2023; Lu et al., 2020) and category-specific body reconstruction (Xue et al., 2022; Adhikari et al., 2022) avoid motion requirements but do not generalize to free-form environments.
+Several RF and acoustic systems recover angle or depth through spatial encoding using metastructure augmentation  (Garg and Roy, 2023; Garg et al., 2021; Bai et al., 2022).
+GRT (Huang et al., 2025a) is the strongest general baseline, predicting 3D voxel occupancy from a single radar frame without SAR, but its resolution is bounded by the physical aperture (LPIPS >> 0.44 in our evaluation), and model scaling yields diminishing returns (Huang et al., 2025a). GRADE addresses this aperture-imposed resolution limit by grounding a pretrained diffusion backbone in GRT-style coarse depth.
+
+
+
+Generative Depth and Radar Perception.
+Marigold (Ke et al., 2024), Lotus (He et al., 2025), and DA3 (Lin et al., 2025) demonstrate that pretrained diffusion backbones encode rich geometric priors, but are entirely camera-dependent (DA3 MAE: 0.500 m clear to 1.255 m under smoke). In the radar domain, MilliMap (Lu et al., 2020) and diffusion-based BEV super-resolution (Zhang et al., 2024; Luan et al., 2024) operate in 2D. RadarSFD  (Zhao and Garg, 2026) adapts the Marigold paradigm to single-frame radar but remains in 2D BEV and does not address hallucination or degraded visual guidance. GRADE extends generative radar depth to egocentric 3D with a persistent metric anchor and a degradation-aware visual branch.
+
+
+Figure 2. System architecture of GRADE.
+The Radar Depth Module (Stage 1) maps the 4D radar spectrum to a coarse metric depth.
+The Diffusion Refinement Module (Stage 2) conditions a pretrained latent diffusion backbone on this radar depth, recovering fine structural detail using learned world priors.
+The RGB Visual Guidance Module (also Stage 2) injects pixel-space residual cues from the camera into the diffusion denoising process, providing spatial grounding when the image is reliable.
+
+
+
+
+3. System Design
+
+
+
+3.1. Overview
+
+
+
+Our goal with GRADE is to generate dense, high-fidelity metric depth from a single radar frame in environments where cameras are partially or fully blinded by smoke or darkness. Achieving this requires more than just a capable radar model. While single-chip mmWave radars are robust to smoke, they are fundamentally limited in angular resolution due to small antenna arrays. Their raw measurements are coarse, sparse, and have ambiguities at object boundaries due to specular reflections. RGB cameras, on the other hand, are rich in structural detail but lose that detail rapidly under degraded visibility, and they lack reliable metric scale even in clear conditions (Bijelic et al., 2020; Guizilini et al., 2023). Therefore, neither modality alone delivers the capability that we need.
+
+
+
+The key opportunity that we exploit in this paper is that large-scale diffusion models which are pretrained on web-scale image and depth data encode rich structural priors about how indoor scenes are organized, how surfaces terminate, how edges connect, how objects fit into space, etc. We believe these priors can supply the structural detail that radar physically cannot. The challenge, however, is that such models cannot operate directly on raw radar measurements - the domain gap from RF to RGB is too large. This motivates us to create our design pipeline. First, bridge the modality gap by translating radar into a coarse but metrically grounded depth estimate. Second, use pretrained generative priors to refine that estimate into a high-fidelity output. Finally, anchor the refinement to spatial reality using whatever residual visual cues the camera can still provide.
+
+
+
+GRADE is organized as a three-module pipeline running in two stages, as shown in Figure 2. In Stage 1, the Radar Depth Module (§3.2) maps the 4D radar spectrum to a coarse metric depth image, establishing the geometric foundation for all subsequent processing. In Stage 2, the Diffusion Depth Refinement Module (§3.3) conditions a pretrained latent diffusion backbone on this radar depth, denoising from Gaussian noise into a structurally refined depth estimate. Running in parallel within Stage 2, the RGB Visual Guidance Module (§3.4) injects pixel-space residual cues from the camera image into the diffusion process via a ControlNet-style adapter, providing spatial grounding when the camera is reliable and gracefully withdrawing when it is not. Throughout the pipeline, the radar depth controls global geometry; the diffusion model enriches that geometry using learned world priors; and the RGB branch corrects fine spatial detail placement only when trustworthy image evidence is available. Figure 3 traces an example prediction through all three stages, showing the cumulative contribution of each module.
+
+
+
+
+
+
+
+
+
+
+Output from Radar Model
+Diffusion w/o Visual Guidance
+Visual Cues
+Diffusion w/ Visual Guidance
+Ground Truth
+
+Figure 3. Intermediate outputs through the entire pipeline.
+
+
+
+
+3.2. Radar Depth Module
+
+
+
+Challenge.
+Recent single-frame radar depth methods, most notably GRT (Huang et al., 2025a), have demonstrated significant progress by reformulating radar depth prediction as 3D voxel occupancy estimation from raw radar spectra, achieving for the first time foundational 3D scene understanding without SAR. Yet the achievable resolution remains bounded by the physical aperture. Voxel occupancy projected to the image plane yields pixelated depth, and GRT itself shows that scaling model size yields diminishing returns (Huang et al., 2025a) - the bottleneck is not the model but the physical angular resolution of a single-chip radar. More importantly, the captured raw 4D radar spectra are entirely outside the training distribution of any pretrained vision foundation model, so the domain gap between radar and learned image priors must be bridged explicitly before generative refinement can be applied.
+
+
+
+Insight.
+Rather than treating the radar module as a complete solution, we design it as a modality translator. The goal is not to maximally recover depth from radar alone, but to produce a metrically grounded, spatially coherent depth image that lies within the distribution the downstream diffusion model can meaningfully condition on. This reframing changes the design target. Instead of predicting 3D voxel occupancy and projecting to depth, we learn a direct radar-to-depth-image mapping in image space, naturally producing dense predictions at image resolution and creating a conditioning signal the pretrained diffusion backbone can interpret. A further observation motivates the specific architecture choice: individual radar cells are inherently noisy and ambiguous, but adjacent cells reflecting from the same surface provide strong collective evidence for geometry. Cross-patch attention across the full radar field of view is therefore essential for extracting reliable geometric structure from sparse radar observations.
+
+
+
+Design.
+The radar depth module takes the 4D radar spectrum (range, Doppler, azimuth, elevation) as input and predicts a 128×256128\times 256 coarse depth image via an encoder-decoder architecture.
+
+
+
+Encoder. The 4D radar cube is tokenized along the range and Doppler axes to extract azimuth-elevation patches, producing N=2048N=2048 patch embeddings. Magnitude and phase channels are concatenated to preserve the complex physical relationships in the radar signal. A 4-layer transformer encoder applies self-attention across all patches, enabling global reasoning about surface coherence that no convolutional backbone can achieve at this input sparsity.
+
+
+
+Decoder. Encoded tokens are reshaped into a spatial feature grid and upsampled by a CNN decoder with bilinear interpolation and batch normalization. Transformers establish scene-level spatial awareness; convolutional upsampling exploits local structure bias for spatially coherent reconstruction.
+
+
+
+Training objective. We supervise with a combination of metric, perceptual, structural, and edge-aware losses:
+
+
+
+
+
+(1)
+
+ℒradar=λ1​‖𝐃^r−𝐃gt‖1+λ2​LPIPS​(𝐃^r,𝐃gt)+λ3​ℒSSIM+λ4​ℒgrad\mathcal{L}_{\text{radar}}=\lambda_{1}\|\hat{\mathbf{D}}_{r}-\mathbf{D}_{\text{gt}}\|_{1}+\lambda_{2}\,\text{LPIPS}(\hat{\mathbf{D}}_{r},\mathbf{D}_{\text{gt}})+\lambda_{3}\,\mathcal{L}_{\text{SSIM}}+\lambda_{4}\,\mathcal{L}_{\text{grad}}
+
+
+
+
+
+where 𝐃^r\hat{\mathbf{D}}_{r} is the predicted coarse depth and 𝐃gt\mathbf{D}_{\text{gt}} is the ground truth. The ℓ1\ell_{1} term provides direct metric supervision, while LPIPS and SSIM encourage structural and perceptual consistency. The gradient loss ℒgrad\mathcal{L}_{\text{grad}}, motivated by its effectiveness in monocular depth estimation (Lin et al., 2025), explicitly penalizes depth discontinuity errors at surface boundaries,
+
+
+
+
+
+(2)
+
+ℒgrad=‖∇x𝐃^r−∇x𝐃gt‖1+‖∇y𝐃^r−∇y𝐃gt‖1\vskip-3.61371pt\mathcal{L}_{\text{grad}}=\|\nabla_{x}\hat{\mathbf{D}}_{r}-\nabla_{x}\mathbf{D}_{\text{gt}}\|_{1}+\|\nabla_{y}\hat{\mathbf{D}}_{r}-\nabla_{y}\mathbf{D}_{\text{gt}}\|_{1}
+
+
+
+
+
+and proves critical for the downstream stage. Without ℒgrad\mathcal{L}_{\text{grad}}, the radar module produces smooth, blurred depth that lacks the structural sharpness needed to anchor diffusion refinement correctly.
+In our ablation study, we show that removing it raises MAE by 19–21% and CD by 45–63% across clear and smoke conditions (Table 6).
+
+
+
+Output characteristics.
+Figure 4 compares the coarse radar depth against ground truth across two scene types. In a simple scene (top row), the global layout is well recovered: walls, floors, and major objects sit at the correct distances. The bounding boxes highlight that only depth boundaries remain soft - a direct consequence of radar’s physical angular resolution, not the model’s capacity. This level of geometric fidelity is sufficient to anchor the next stage. In a complex scene (bottom row), however, the gap widens substantially. Clutter, small objects, and fine structural detail are missing or blurred; accurate global layout alone is not enough. This fidelity shortfall, which grows with scene complexity, is what makes the diffusion refinement module necessary.
+
+
+
+
+Simple scene
+
+
+
+
+Complex scene
+
+
+
+
+Output from Radar Module
+Ground Truth
+
+Figure 4. 
+Radar depth preserves global layout but lacks structural details, especially in complex scenes.
+
+
+
+
+
+3.3. Diffusion Depth Refinement Module
+
+
+
+Challenge.
+The radar aperture, rather than model capacity alone, causes the remaining structural gap. Edges, smooth surfaces, and small objects can fall below what a radar with few antennas resolves, and GRT reports diminishing returns from model scaling (Huang et al., 2025a). Recovering this detail requires another source of geometric structure.
+
+
+
+Insight.
+Diffusion models pretrained on web-scale image and depth data learn a rich prior distribution over how indoor scenes are structured - how depth transitions at edges, how surfaces curve, how objects relate to one another spatially (Rombach et al., 2022; Ke et al., 2024). These priors encode exactly the structural knowledge that radar cannot physically recover. The key question is how to use them without introducing errors: a diffusion model applied without geometric constraints will generate depth that looks plausible but may be physically incorrect. Without grounding in the actual scene geometry, the model’s prior can dominate, producing hallucinated structures at the wrong locations - a failure mode we examine in detail below. Our approach is to use diffusion not as a standalone estimator but as a conditional refinement operator, where the coarse radar depth persistently constrains every step of the denoising process, keeping the refinement within the radar-defined geometric manifold rather than allowing the prior to wander freely.
+
+
+
+Design.
+We use a latent diffusion model  (Rombach et al., 2022) that performs denoising in a compressed latent space for computational efficiency.
+
+
+
+Diffusion formulation. Let 𝐃gt\mathbf{D}_{\text{gt}} denote the ground-truth depth, encoded as 𝐳0=ℰ⁡(𝐃gt)\mathbf{z}_{0}=\mathcal{E}(\mathbf{D}_{\text{gt}}) by a pretrained frozen encoder ℰ\mathcal{E}. The forward process corrupts 𝐳0\mathbf{z}_{0} over TT timesteps,
+
+
+
+(3)
+
+𝐳t=α¯t​𝐳0+1−α¯t​ϵ,ϵ∼𝒩⁡(𝟎,𝐈)\vskip-3.61371pt\mathbf{z}_{t}=\sqrt{\bar{\alpha}_{t}}\,\mathbf{z}_{0}+\sqrt{1-\bar{\alpha}_{t}}\,\bm{\epsilon},\quad\bm{\epsilon}\sim\mathcal{N}(\mathbf{0},\mathbf{I})\vskip-0.72229pt
+
+
+
+where α¯t\bar{\alpha}_{t} follows a predefined noise schedule, and the model learns to reverse this process by predicting ϵ\bm{\epsilon} at each step.
+
+
+
+Radar-conditioned denoising. The coarse radar depth 𝐃^r\hat{\mathbf{D}}_{r} is encoded as a conditioning latent 𝐳c=ℰ⁡(𝐃^r)\mathbf{z}_{c}=\mathcal{E}(\hat{\mathbf{D}}_{r}), then concatenated channel-wise with the noised latent 𝐳t\mathbf{z}_{t} to form an 8-channel input to the denoising U-Net ϵθ\epsilon_{\theta},
+
+
+
+(4)
+
+ϵ^=ϵθ​([𝐳c;𝐳t],t)\hat{\bm{\epsilon}}=\epsilon_{\theta}\!\left([\mathbf{z}_{c}\,;\,\mathbf{z}_{t}],\,t\right)
+
+
+
+This makes the radar geometry visible to every layer of the network at every denoising step. Rather than a one-time initialization, 𝐳c\mathbf{z}_{c} acts as a persistent geometric anchor throughout the denoising trajectory - the model cannot “forget” the radar layout at any point during refinement. Early denoising steps recover coarse scene structure consistent with the radar conditioning; later steps progressively sharpen fine geometric detail, all within the radar-defined metric frame. Figure 5 illustrates this progression: within the first few steps, the radar conditioning pulls the sample toward the correct scene layout; subsequent steps refine structure and detail without departing from the established geometry.
+
+
+
+
+
+
+
+
+Figure 5. 
+Radar conditioning iteratively denoises scene layout, while later steps recover finer structural detail.
+
+
+
+
+Radar conditioning also provides two compounding benefits worth noting. First, conditioning the diffusion model on a depth image rather than raw radar spectra substantially reduces the domain gap the pretrained model faces. Second, because 𝐳c\mathbf{z}_{c} is present at every denoising step, the final output remains dominated by radar geometry and inherits radar’s robustness to visual degradation - a property that carries all the way to inference.
+
+
+
+When priors help and when they hallucinate.
+Figure 6 illustrates both regimes side by side. In the refinement case (top row), diffusion adds detail that radar physically cannot recover: a chandelier and fine ceiling structure are accurately inserted, closely matching ground truth. In the hallucination case (bottom row), the radar output has an over-smoothed global layout that leaves the scene geometry underspecified. The diffusion model, drawing on its prior, correctly infers that a staircase should exist - this inference is geometrically plausible - but places it on the wrong side of the scene compared to ground truth. The prior knows what structures belong indoors; it does not know where they belong in this specific scene.
+Average pixel metrics such as ℓ1\ell_{1} and SSIM can underweight this spatial misplacement, although it directly affects downstream use.
+This limitation directly motivates the RGB visual guidance module.
+
+
+
+
+Refinement: diffusion adds missing detail correctly
+
+
+
+
+
+Hallucination: plausible structure at the wrong location
+
+
+
+
+
+Radar Module
+Diffusion w/o Visual
+Ground Truth
+
+Figure 6. 
+Diffusion recovers missing detail when radar geometry is reliable, but hallucinates structures under radar geometric ambiguity.
+
+
+
+
+Training objective. We train the diffusion module with a joint latent-space and pixel-space loss,
+
+
+
+
+
+(5)
+
+ℒdiff=\displaystyle\mathcal{L}_{\text{diff}}=
+‖ϵ^−ϵ‖22⏟denoising+λ5​‖𝐃^−𝐃gt‖1\displaystyle\underbrace{\|\hat{\bm{\epsilon}}-\bm{\epsilon}\|_{2}^{2}}_{\text{denoising}}+\lambda_{5}\|\hat{\mathbf{D}}-\mathbf{D}_{\text{gt}}\|_{1}
+
+
+
+
++λ6​LPIPS​(𝐃^,𝐃gt)+λ7​ℒSSIM+λ8​ℒgrad+λ9​ℒ3D\displaystyle+\lambda_{6}\,\text{LPIPS}(\hat{\mathbf{D}},\mathbf{D}_{\text{gt}})+\lambda_{7}\mathcal{L}_{\text{SSIM}}+\lambda_{8}\mathcal{L}_{\text{grad}}+\lambda_{9}\mathcal{L}_{\text{3D}}
+
+
+
+where 𝐃^=𝒟⁡(𝐳^0)\hat{\mathbf{D}}=\mathcal{D}(\hat{\mathbf{z}}_{0}) is the depth decoded from the estimated clean latent 𝐳^0\hat{\mathbf{z}}_{0}. The denoising term trains the conditional process in latent space; the pixel-space terms ensure a metrically correct, edge-sharp output.
+
+
+
+3D reconstruction loss. Pixel-level and perceptual losses do not fully capture geometric correctness in 3D. A depth map that appears locally plausible in 2D can exhibit substantial misalignment when back-projected to 3D camera coordinates. We address this with an explicit 3D geometric loss. Each predicted depth value is unprojected into 3D camera coordinates using the pinhole camera model, and the loss penalizes spatial misalignment across all valid pixels,
+
+
+
+(6)
+
+ℒ3D=1N​∑i=1N(|xipred−xigt|+|yipred−yigt|+|zipred−zigt|)\vskip-1.4457pt\mathcal{L}_{\text{3D}}=\frac{1}{N}\sum_{i=1}^{N}\left(|x_{i}^{\text{pred}}-x_{i}^{\text{gt}}|+|y_{i}^{\text{pred}}-y_{i}^{\text{gt}}|+|z_{i}^{\text{pred}}-z_{i}^{\text{gt}}|\right)\vskip-1.4457pt
+
+
+
+This term encourages the refinement module to preserve the radar-defined metric structure in 3D, not just optimize 2D appearance.
+
+
+
+
+3.4. RGB Visual Guidance Module
+
+
+
+Challenge.
+The hallucination failure shown in Figure 6 is a spatial ambiguity problem. The diffusion prior knows that indoor structures like staircases exist; without a spatial reference it cannot reliably determine where in this particular scene they belong. A camera image - even a heavily smoke-degraded one - encodes exactly this spatial reference from the same viewpoint at full pixel resolution. Yet the camera is also the first modality to fail as visibility degrades. A naive fusion strategy that treats RGB as a symmetric input would inherit camera failure modes in exactly the settings where radar depth estimation is most needed.
+
+
+
+Insight.
+Our central observation is that even a degraded image can have useful features. Under heavy smoke, partial edges, surface boundaries, and structural transitions often survive as sparse but informative residual cues. The challenge is extracting these cues without losing them. Feeding the degraded image through a pretrained latent encoder ℰ\mathcal{E} is problematic because ℰ\mathcal{E} was trained on clean images and has no mechanism to distinguish residual signal from smoke-induced noise; it tends to suppress exactly the surviving sparse structure during compression. Operating in pixel space avoids this bottleneck, preserving whatever spatial evidence remains at full resolution.
+
+
+
+Interestingly, a fully occluded image like a black or white image with no structural information is not a failure. It is a signal for camera’s confidence score. When the visual branch receives a completely occluded input, its contribution to the denoising and sampling process should become negligible, gracefully deferring to the radar-conditioned diffusion path. Rather than encoding this as an explicit rule, we design the architecture and training procedure so that this behavior emerges from our diffusion backbone. The visual guidance branch thus behaves as an asymmetric contributor- it adds spatial precision under favorable conditions and withdraws gracefully as the conditions worsen due to smoke.
+
+
+
+Design.
+We adopt a ControlNet-style architecture (Zhang et al., 2023) operating in pixel space rather than latent space.
+
+
+
+Pixel-space residual encoder. A trainable copy of the U-Net encoder blocks processes the RGB image 𝐈∈ℝ3×H×W\mathbf{I}\in\mathbb{R}^{3\times H\times W} at full resolution without latent compression. The encoder extracts multi-scale feature maps {𝐟l}l=1L\{\mathbf{f}_{l}\}_{l=1}^{L} that capture hierarchical spatial structure at progressively finer scales. These features are injected into the corresponding decoder blocks and mid-block of the main denoising U-Net via zero-initialized additive skip connections 𝐡l′=𝐡l+𝐟l\mathbf{h}_{l}^{\prime}=\mathbf{h}_{l}+\mathbf{f}_{l} where 𝐡l\mathbf{h}_{l} is the main U-Net decoder activation at layer ll.
+Zero initialization makes the visual branch contribute nothing at the start of training, so the radar-conditioned backbone retains its behavior while the adapter learns. The branch then adjusts local detail placement while global geometry stays anchored by the radar conditioning latent 𝐳c\mathbf{z}_{c}, which is present at every denoising step.
+
+
+
+
+Clear Visibility
+
+
+
+
+
+
+Heavy Smoke
+
+
+
+
+
+
+Zero Visibility
+
+
+
+
+
+
+Diffusion w/o Visual
+Visual Input
+Diffusion w/ Visual
+Ground Truth
+
+Figure 7. RGB guidance improves detail when useful visual features remain and falls back to radar-only in zero-visibility.
+
+
+
+Graceful degradation across visibility regimes.
+Figure 7 shows the module’s behavior across three representative conditions. Under clear visibility (top row), the camera provides dense, high-contrast features. The visual guidance branch uses these to resolve fine spatial detail - furniture locations, chair boundaries, object placements - that the diffusion model alone cannot reliably localize, as highlighted by the bounding box annotations. Under heavy smoke (middle row), the image is severely degraded but not blank. Residual edges and partial surface transitions survive, and these sparse cues are sufficient for the branch to correct the spatial hallucination from the diffusion-only path, directing the staircase to its correct location without introducing new artifacts. Under zero visibility (bottom row), the camera input is fully occluded and carries no spatial signal.
+Under zero visibility, the skip connections become small, and the full output closely follows the radar-conditioned diffusion prediction. §5.4.1 quantifies the corresponding output-level convergence across measured smoke density.
+
+
+
+Randomized smoke augmentation.
+Training exposes the visual adapter to clean images, synthetic fog, real smoke, and full occlusion. Synthetic fog follows Beer–Lambert attenuation T=exp⁡(−β​d)T=\exp(-\beta d) with randomized β\beta and Perlin-modulated spatial density; real-smoke frames retain the physical image degradation measured during collection; and full occlusion is simulated with uniform overexposed images. These inputs train the adapter across the evaluated visibility regimes without imposing an explicit reliability gate. Section 4 reports the exact sampling distribution.
+
+
+
+
+
+4. Implementation
+
+
+
+4.1. Dataset
+
+
+
+We train on two sources. IQ-1M (Huang et al., 2025a) provides synchronized radar, camera, and LiDAR measurements across indoor, outdoor, and bike scenes; we use only the indoor subset to pretrain GRT and our radar depth module.
+
+
+
+
+
+
+
+Figure 8. Our prototype and data collection setup in smoke.
+
+
+
+Our self-collected dataset is captured using the prototype shown in Figure 8: a 77 GHz mmWave FMCW radar (TI IWR1843BOOST + DCA1000EVM) (Instruments, 2024b; Instruments, 2024a) for raw I/Q acquisition, a DJI Action 5 Pro (DJI, 2024) for smoke-degraded RGB, and a Stereolabs ZED 2i stereo camera (Stereolabs, 2024) for reference RGB and ground-truth depth. The radar operates at 10 Hz; both cameras record 720p at 30 FPS. A MAX30105 IR particle sensor (Devices, 2024) measures smoke density during evaluation sequences. All modalities are synchronized offline. The dataset contains approximately 95K synchronized frames, including more than 40K frames are captured under real smoke at varying densities, across 12 campus buildings. For evaluation, we adopt a building-level split. All test sequences come from buildings that are entirely disjoint from the training set. It helps us evaluate a realistic measure of generalization to unseen indoor environments.
+
+
+
+Synchronization. All frames are timestamped at acquisition and aligned against the lowest-rate sensor, the radar at 10 Hz. Each radar frame is matched to its nearest ZED frame, then the nearest DJI frame to that ZED timestamp. Both steps are one-to-one within 50 ms, and frames failing either synchronization are dropped.
+
+
+
+Calibration. Using 800 synchronized checkerboard pairs, we calibrate the DJI fisheye model and estimate a fixed homography to the rectified ZED left-camera view. DJI frames are undistorted, warped, cropped to the shared field of view, and resized. Radar and ZED are rigidly co-mounted; their fixed cross-modal alignment is learned from paired data in this reference view.
+
+
+
+Ground truth under smoke. Smoke is confined to a transparent acrylic enclosure containing the DJI camera, while the stereo ZED observes the same scene from outside along a clear optical path. Reference depth is therefore independent of smoke density.
+
+
+
+
+4.2. Radar Preprocessing
+
+
+
+For each radar frame, raw I/Q measurements are first reorganized into a virtual MIMO array. We then apply FFT-based processing along the fast-time, slow-time, azimuth, and elevation dimensions to produce a 4D complex-valued spectrum spanning range, Doppler, azimuth, and elevation. The complex spectrum is converted to a real-valued tensor by separating magnitude and phase into two channels; the magnitude channel is scaled by 10−310^{-3} and the phase channel is normalized to [0,1][0,1] for numerical stability during training.
+
+
+
+
+4.3. Training Setup
+
+
+
+GRADE is trained in three sequential stages so that each module learns its role without interference.
+All stages use Adam (Kingma and Ba, 2014) with an initial learning rate of 1×10−41\times 10^{-4}, weight decay 1×10−21\times 10^{-2}, and FP16 mixed-precision training.
+
+
+
+Stage 1. The radar depth module is trained independently as a radar-to-depth predictor.
+
+
+
+Stage 2. The radar depth module is frozen. The autoencoder (ℰ\mathcal{E}, 𝒟\mathcal{D}) uses TAESD weights and is also frozen; the denoising U-Net is initialized from Marigold (Ke et al., 2024). We use the standard DDPM noise schedule with T=1,000T=1{,}000 timesteps (Ho et al., 2020).
+
+
+
+Stage 3. We freeze the radar and diffusion modules and train only the ControlNet encoder and zero-initialized skip connections. Real-smoke frames are used without additional degradation. For each clear-condition training sample, the RGB input is unmodified with probability 60%, synthetically fogged with probability 30%, or fully occluded with probability 10%. Synthetic fog uses T=exp⁡(−β​d)T=\exp(-\beta d) with β∈[0.08,0.32]\beta\in[0.08,0.32] m-1 and Perlin-modulated density; full occlusion uses a uniform intensity sampled from 200–255. These probabilities remain fixed throughout training, with no epoch-level dropout schedule, and no reliability estimator gates the branch.
+
+
+
+Inference Noise Scheduler. At inference, we replace DDPM with DDIM sampling (Song et al., 2020) with 8 steps, initialized from the same noise schedule used during training.
+
+
+
+
+
+5. Evaluation
+
+
+
+5.1. Evaluation Setup
+
+
+
+We evaluate GRADE in clear and smoke-filled indoor scenes using a building-disjoint split: no test building appears in training. The test set contains more than 25,000 frames. We use the infrared reading from a MAX30105 sensor (Devices, 2024) as a proxy for smoke density and group frames as light (IR<2000\mathrm{IR}<2000), medium (2000≤IR<40002000\leq\mathrm{IR}<4000), or heavy (IR≥4000\mathrm{IR}\geq 4000).
+Code and datasets are available at https://phi-lab-rice.github.io/GRADE.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Figure 9. Empirical CDFs for clear (top) and smoke (bottom) scenes. GRADE shifts MAE, CD, and MHD toward lower values and SSIM toward higher values. DA3 and CaFNet develop the largest high-error tails under smoke.
+
+
+
+Baselines.
+We compare with six camera-only, radar-only, and radar-camera methods. Each trainable baseline is trained or fine-tuned on the same building split; pretrained backbones retain their standard initialization. Before computing metrics, we resample every prediction to a common 288×512288\times 512 depth grid.
+
+
+
+
+• 
+
+
+Depth Anything V3 (DA3) (Lin et al., 2025) is a general-purpose visual geometry model. We use its monocular prediction as the camera-only baseline.
+
+
+• 
+
+
+GRT (Huang et al., 2025a) predicts 3D occupancy from a single raw radar frame and provides the radar-only baseline.
+
+
+• 
+
+
+GRT+Image is our radar-camera extension of GRT (Huang et al., 2025a). It concatenates ImageNet-pretrained ResNet-18 features with the radar representation before the GRT decoder, retaining raw radar I/Q input while adding RGB.
+
+
+• 
+
+
+CaFNet (Sun et al., 2024) fuses RGB with sparse radar point clouds using confidence-aware gated fusion.
+
+
+• 
+
+
+CaFNet (No-Smoke) uses the same architecture but is trained only on clear images. Comparing the two CaFNet variants tests whether smoke exposure during training, rather than the fusion design, explains their performance.
+
+
+• 
+
+
+RadarCam-Depth (Li et al., 2024) estimates monocular relative depth and learns its global and local metric scale from sparse radar points.
+
+
+
+
+
+Metrics.
+We evaluate depth quality in three domains: per-pixel metric accuracy, perceptual similarity, and 3D geometric fidelity. These metrics are commonly used in depth estimation and 3D reconstruction works (Lin et al., 2025; Huang et al., 2025a; Lai et al., 2024; Sun et al., 2024).
+
+
+
+
+• 
+
+
+Per-pixel accuracy. Mean Absolute Error (MAE), reported in metres, measures the average absolute difference between predicted and ground-truth depth values across all valid pixels.
+
+
+• 
+
+
+Perceptual similarity. Structural Similarity Index (SSIM) (Wang et al., 2004) evaluates contrast and structural consistency between depth maps (higher is better). Learned Perceptual Image Patch Similarity (LPIPS) (Zhang et al., 2018), computed using AlexNet (Krizhevsky et al., 2012) features, quantifies perceptual distance in a learned feature space (lower is better).
+
+
+• 
+
+
+3D geometric fidelity. We back-project predicted depth maps into 3D point clouds and compute Chamfer Distance (CD) (Fan et al., 2017), the sum of the mean squared bidirectional nearest-neighbor distances, reported in m2, and Modified Hausdorff Distance (MHD) (Dubuisson and Jain, 1994), the larger mean directed nearest-neighbor distance, reported in metres.
+
+
+• 
+
+
+Boundary sharpness. Following DA3 (Lin et al., 2025), Gradient Error (GE) is the mean ℒ1\mathcal{L}_{1} difference between horizontal and vertical finite differences of predicted and ground-truth depth after both are normalized to [0,1][0,1]. It captures edge error not explicitly represented by MAE.
+
+
+
+
+
+
+5.2. Depth Prediction Quality
+
+
+
+We first ask how well each method preserves metric and structural depth accuracy as RGB visibility degrades.
+
+
+
+Quantitative Results.
+Table 2 reports median metrics for clear scenes and for medium-to-heavy smoke (IR≥2000\mathrm{IR}\geq 2000). GRADE has the best performance on all five metrics in both conditions. In clear scenes, it reduces MAE from 0.415 to 0.303 m and CD from 0.153 to 0.120 m2 relative to the strongest baseline on each metric. Under smoke, its MAE changes from 0.303 to 0.313 m and its CD from 0.120 to 0.114 m2.
+
+
+
+
+Method
+MAE↓\downarrow
+SSIM↑\uparrow
+LPIPS↓\downarrow
+CD↓\downarrow
+MHD↓\downarrow
+
+Clear Scenario
+
+DA3 (Lin et al., 2025)
+0.500
+0.932
+0.159
+0.196
+0.233
+
+CaFNet (No-Smoke)
+0.421
+0.944
+0.174
+0.171
+0.211
+
+CaFNet (Sun et al., 2024)
+0.417
+0.945
+0.160
+0.174
+0.210
+
+GRT (Huang et al., 2025a)
+0.434
+0.902
+0.440
+0.242
+0.209
+
+GRT+Image
+0.415
+0.881
+0.450
+0.153
+0.192
+
+RadarCam-Depth
+0.489
+0.938
+0.164
+0.264
+0.262
+
+GRADE
+0.303
+0.960
+0.126
+0.120
+0.164
+
+Smoke Scenario
+
+DA3 (Lin et al., 2025)
+1.255
+0.801
+0.307
+4.407
+1.325
+
+CaFNet (No-Smoke)
+0.980
+0.863
+0.287
+1.641
+0.687
+
+CaFNet (Sun et al., 2024)
+0.949
+0.865
+0.282
+1.846
+0.700
+
+GRT (Huang et al., 2025a)
+0.436
+0.901
+0.444
+0.208
+0.203
+
+GRT+Image
+0.418
+0.884
+0.450
+0.146
+0.192
+
+RadarCam-Depth
+0.676
+0.916
+0.211
+0.603
+0.424
+
+GRADE
+0.313
+0.959
+0.137
+0.114
+0.167
+
+Table 2. Median depth metrics on the building-disjoint test set. GRADE shows the best performance on every reported metric in both clear and smoke conditions.
+
+
+
+
+
+RGB Reference
+Input RGB
+Ground Truth
+Ours
+GRT
+GRT+Image
+RadarCam-Depth
+CaFNet
+DA3
+
+
+
+
+case 1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+case 2
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+case 3
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+case 4
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+case 5
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+case 6
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+case 7
+
+
+
+
+
+
+
+
+
+
+
+Figure 10. Representative depth predictions from clear through heavy-smoke scenes. GRADE retains finer boundaries than the radar baselines and avoids the severe smoke-induced loss of structure seen in the camera-dependent baselines.
+
+
+
+The baselines show the contrasting roles of RGB and radar. DA3 and both CaFNet variants lose metric and geometric accuracy under smoke. Training CaFNet with smoke does not materially change this pattern: its smoke CD is 1.846 m2, compared with 1.641 m2 for the clear-only variant. Thus, smoke exposure alone does not close the gap for this fusion architecture. RadarCam-Depth degrades less severely, with CD increasing from 0.264 to 0.603 m2. This intermediate behavior is consistent with its design: radar supplies metric scale, while the dense prediction begins with monocular depth (Li et al., 2024). GRT remains nearly unchanged in MAE across visibility conditions, but its LPIPS stays above 0.44. Adding RGB to GRT lowers smoke CD from 0.208 to 0.146 m2 but leaves LPIPS at 0.450. GRADE combines the visibility-stable metric accuracy of the radar baselines with lower LPIPS than every baseline in both conditions.
+
+
+
+Figure 9 shows that the median results are not driven by a small subset of frames. Under smoke, DA3 and CaFNet develop long high-error tails in MAE, CD, and MHD. RadarCam-Depth has a smaller tail, whereas the radar-based curves change less between conditions. GRADE remains shifted toward lower error and higher SSIM across the distributions.
+
+
+
+Qualitative Results.
+Figure 10 shows representative predictions from clear through heavy-smoke scenes. DA3 and CaFNet retain more structure in the clear examples than in the smoke examples, while GRT remains coarse in both. GRT+Image and RadarCam-Depth avoid the near-empty heavy-smoke outputs seen from DA3 but lose boundary detail. Across these examples, GRADE most consistently preserves the major surfaces, people, stairs, and furniture boundaries visible in the reference depth.
+
+
+
+
+5.3. Stability Under Varying Smoke Density
+
+
+
+
+Method
+MAE↓\downarrow
+SSIM↑\uparrow
+LPIPS↓\downarrow
+CD↓\downarrow
+MHD↓\downarrow
+
+Light smoke
+
+DA3 (Lin et al., 2025)
+0.548
+0.932
+0.165
+0.290
+0.295
+
+CaFNet (No-Smoke)
+0.549
+0.929
+0.190
+0.311
+0.293
+
+CaFNet (Sun et al., 2024)
+0.508
+0.935
+0.181
+0.278
+0.277
+
+GRT (Huang et al., 2025a)
+0.442
+0.899
+0.449
+0.233
+0.211
+
+GRT+Image
+0.415
+0.882
+0.453
+0.152
+0.196
+
+RadarCam-Depth
+0.513
+0.937
+0.171
+0.332
+0.303
+
+GRADE
+0.295
+0.962
+0.122
+0.107
+0.160
+
+Medium smoke
+
+DA3 (Lin et al., 2025)
+0.857
+0.890
+0.256
+1.837
+0.735
+
+CaFNet (No-Smoke)
+0.876
+0.882
+0.272
+0.929
+0.529
+
+CaFNet (Sun et al., 2024)
+0.810
+0.891
+0.262
+0.987
+0.532
+
+GRT (Huang et al., 2025a)
+0.455
+0.897
+0.448
+0.230
+0.212
+
+GRT+Image
+0.424
+0.880
+0.457
+0.151
+0.195
+
+RadarCam-Depth
+0.649
+0.919
+0.211
+0.545
+0.402
+
+GRADE
+0.318
+0.958
+0.142
+0.120
+0.170
+
+Heavy smoke
+
+DA3 (Lin et al., 2025)
+1.751
+0.625
+0.385
+7.796
+1.970
+
+CaFNet (No-Smoke)
+1.229
+0.821
+0.313
+3.164
+0.985
+
+CaFNet (Sun et al., 2024)
+1.292
+0.794
+0.322
+3.503
+1.053
+
+GRT (Huang et al., 2025a)
+0.404
+0.907
+0.437
+0.173
+0.189
+
+GRT+Image
+0.404
+0.889
+0.442
+0.137
+0.187
+
+RadarCam-Depth
+0.726
+0.909
+0.210
+0.703
+0.468
+
+GRADE
+0.304
+0.962
+0.129
+0.104
+0.161
+
+Table 3. Median metrics in the three sensor-defined smoke strata. GRADE is best on every metric in each stratum and changes little from light to heavy smoke.
+
+
+
+
+
+
+
+
+
+
+
+Figure 11. Performance from clear to heavy smoke with interquartile error bars. Camera baselines degrade sharply, while GRADE remains accurate and stable throughout.
+
+
+
+Table 3 separates the smoke results by the sensor thresholds defined above. DA3’s MAE rises from 0.548 m in light smoke to 1.751 m in heavy smoke, and its CD rises from 0.290 to 7.796 m2. CaFNet shows the same directional trend: its CD rises from 0.278 to 3.503 m2. The clear-only CaFNet variant reaches 3.164 m2 under heavy smoke, so smoke training does not provide a consistent advantage across these strata. RadarCam-Depth degrades more gradually, with CD increasing from 0.332 to 0.703 m2.
+The raw-radar methods change much less with smoke. GRT’s MAE varies from 0.442 to 0.404 m and GRT+Image from 0.415 to 0.404 m. GRADE changes from 0.295 to 0.304 m MAE and from 0.122 to 0.129 LPIPS between light and heavy smoke. In the heavy stratum, its CD is 0.104 m2, compared with 0.137 m2 for GRT+Image and 0.173 m2 for GRT.
+
+
+
+Figure 11 adds the interquartile range within each stratum. The DA3 and CaFNet medians and intervals increase with the sensor reading, while the GRADE distributions remain similar across the three smoke levels.
+
+
+
+
+5.4. Ablation Studies
+
+
+
+We now isolate the contribution of each module and design choice in our framework.
+
+
+
+5.4.1. Contribution of Each Module
+
+
+
+Table 4 isolates the radar prediction, diffusion refinement, and visual guidance stages over the pooled test set. Relative to Ours_radar, Ours_diffusion lowers GE from 0.0035 to 0.0027 but worsens MAE, LPIPS, CD, and MHD. A pretrained diffusion prior therefore does not improve the radar estimate by itself. Adding visual guidance produces Ours_full, which is best on all six metrics, including MAE of 0.308 m, LPIPS of 0.133, and CD of 0.116 m2.
+
+
+
+
+Variant
+ 
+
+
+MAE↓\downarrow
+
+ 
+
+
+SSIM↑\uparrow
+
+ 
+
+
+LPIPS↓\downarrow
+
+ 
+
+
+CD↓\downarrow
+
+ 
+
+
+MHD↓\downarrow
+
+ 
+
+
+GE↓\downarrow
+
+
+Ours_radar
+0.320
+0.958
+0.147
+0.132
+0.172
+0.0035
+
+Ours_diffusion
+0.360
+0.954
+0.154
+0.167
+0.197
+0.0027
+
+Ours_full
+0.308
+0.959
+0.133
+0.116
+0.166
+0.0026
+
+GRT_Refine (Frozen)
+0.450
+0.939
+0.182
+0.230
+0.243
+0.0034
+
+GRT_Refine (Retrain)
+0.433
+0.946
+0.173
+0.248
+0.244
+0.0028
+
+Table 4. Stage-wise ablation over the pooled test set. Ours_full is best on all metrics; without visual guidance, diffusion improves GE but worsens the other five metrics. Replacing Stage 1 with GRT remains worse after retraining the refinement stage.
+
+
+
+Figure 12 plots Δ​MAE=MAEgrade−MAEradar\Delta\mathrm{MAE}=\mathrm{MAE}_{\textsc{grade}}-\mathrm{MAE}_{\text{radar}} against smoke density. Negative values through light and medium smoke show that GRADE effectively uses the available visual cues. As visibility degrades, Δ​MAE\Delta\mathrm{MAE} approaches and remains near zero rather than increasing steadily, with only small crossings in either direction. Thus, the full model gains from RGB when it is informative and approaches the radar-only estimate when it is not.
+
+
+
+Replacing Stage 1 with GRT while freezing the refinement stage gives a pooled MAE of 0.450 m. Retraining the refinement stage on GRT outputs lowers it to 0.433 m, with LPIPS of 0.173. The retrained variant still trails Ours_full on every reported metric. The Stage 1 gain therefore remains after the downstream refinement is adapted to GRT’s output distribution.
+
+
+Figure 12. Δ\DeltaMAE between GRADE and the radar-only module. Negative values favor GRADE.
+
+
+
+
+
+
+
+Variant
+
+
+MAE↓\downarrow
+
+
+
+CD↓\downarrow
+
+
+Ours_radar
+
+
+0.320
+
+
+
+0.132
+
+
+
+
+
+Ours_radar
+
+w/o Doppler
+
+
+
+0.471
+
+
+
+0.318
+
+
+GRT
+
+
+0.435
+
+
+
+0.220
+
+
+
+
+
+GRT w/o
+
+Doppler
+
+
+
+0.707
+
+
+
+0.545
+
+
+Table 5. Removing Doppler from radar spectrum input degrades accuracy.
+
+
+
+
+
+
+Variant
+
+
+
+MAE↓\downarrow
+
+
+
+CD↓\downarrow
+
+
+Base: Ours_radar
+
+
+
+W/O ℒgrad\mathcal{L}_{\text{grad}}
+
+
+
+0.385
+
+
+
+0.203
+
+
+
+
+W/ ℒgrad\mathcal{L}_{\text{grad}}
+
+
+
+0.320
+
+
+
+0.132
+
+
+Base: Ours_full
+
+
+
+W/O ℒ3D\mathcal{L}_{\text{3D}}
+
+
+
+0.376
+
+
+
+0.169
+
+
+
+
+W/ ℒ3D\mathcal{L}_{\text{3D}}
+
+
+
+0.308
+
+
+
+0.116
+
+
+Table 6. Edge-aware supervision by ℒgrad\mathcal{L}_{\text{grad}} and geometric regularization by ℒ3D\mathcal{L}_{\text{3D}} improve performance.
+
+
+
+
+
+5.4.2. Impact of Doppler.
+
+
+
+We remove the Doppler axis in Ours_radar and GRT by re-processing the raw spectra without it and retraining both models, keeping both models and every other setting unchanged. Both radar-only modules degrade substantially without Doppler. Pooled MAE rises by 47% for Ours_radar and 63% for GRT, while CD more than doubles for both models. The same pattern appears in both radar-only architectures indicating that it reflects the importance of the information gain from the Doppler repetitions. The degradation is also consistently larger in the 3D metrics than in the per-pixel ones, which suggests Doppler contributes mainly by separating scatterers that share a range-azimuth-elevation cell rather than by improving overall depth calibration.
+
+
+
+
+5.4.3. Impact of Gradient Loss on Radar Depth
+
+
+
+We isolate the effect of the gradient loss ℒgrad\mathcal{L}_{\text{grad}} in the radar depth module (Table 6). Removing ℒgrad\mathcal{L}_{\text{grad}} raises pooled MAE from 0.320 to 0.385 m and CD from 0.132 to 0.203 m2. Standard ℒ1\mathcal{L}_{1} and perceptual supervision alone produce smooth, blurred depth that lacks the sharp structural transitions the downstream diffusion model requires for effective anchoring. Explicitly enforcing local depth gradients preserves edge-aware structure at surface boundaries, which is essential for the coarse depth to serve as a reliable conditioning signal.
+
+
+
+
+5.4.4. Impact of 3D Reconstruction Loss
+
+
+
+We next study the effect of the 3D reconstruction loss L3​DL_{3D} by retraining the model without this objective while keeping the radar depth module and training setup unchanged. The quantitative results are reported in Table 6 using pooled median metrics across clear and smoke frames.
+
+
+
+Adding L3​DL_{3D} improves both pooled metrics, reducing MAE from 0.376 to 0.308 m and CD from 0.169 to 0.116 m2. These results show that 3D reconstruction supervision provides geometric regularization that image-space objectives alone do not.
+
+
+
+
+5.4.5. Sampling Steps and Runtime
+
+
+
+We study how the number of DDIM sampling steps affects prediction quality (Table 7). A single DDIM step is insufficient because it does not provide enough iterations to produce coherent depth. Increasing to 5 steps recovers most of the refinement benefit, and performance peaks at 8 steps. Beyond 10 steps, quality saturates, consistent with previously reported behavior of DDIM under over-sampling (Song et al., 2020). We therefore use 8 steps for all experiments.
+
+
+
+
+
+
+Steps
+
+
+
+MAE↓\downarrow
+
+
+
+SSIM↑\uparrow
+
+
+
+LPIPS↓\downarrow
+
+
+
+CD↓\downarrow
+
+
+
+MHD↓\downarrow
+
+
+
+
+1
+
+
+
+2.850
+
+
+
+0.124
+
+
+
+0.884
+
+
+
+7.045
+
+
+
+1.907
+
+
+
+
+5
+
+
+
+0.434
+
+
+
+0.941
+
+
+
+0.188
+
+
+
+0.293
+
+
+
+0.253
+
+
+
+
+8
+
+
+
+0.423
+
+
+
+0.943
+
+
+
+0.186
+
+
+
+0.280
+
+
+
+0.248
+
+
+
+
+10
+
+
+
+0.424
+
+
+
+0.943
+
+
+
+0.186
+
+
+
+0.284
+
+
+
+0.250
+
+
+
+
+50
+
+
+
+0.441
+
+
+
+0.940
+
+
+
+0.188
+
+
+
+0.310
+
+
+
+0.258
+
+
+Table 7. Sampling step ablation. Quality saturates at 8 steps, with no further improvement beyond 10.
+
+
+
+
+
+5.5. Performance Across Radar Sparsity and Range
+
+
+
+We evaluate robustness across radar return sparsity and ranges (Figure 13). We collect data across diverse crowded buildings with different materials and distances, and group frames by sparse (k≤9k\leq 9), medium (10≤k≤1310\leq k\leq 13), and dense (k≥14k\geq 14) radar returns. We also group corresponding ground-truth pixels into 2 m range bins. The trained models, test frames, predictions, and metrics remain unchanged across all groups.
+
+
+
+
+
+
+
+
+
+Figure 13. Stratified radar robustness study. Left: MAE across observed radar sparsity strata. Right: AbsRel across 2-meter range bins.
+
+
+
+Across the return-count strata, GRADE varies from 0.288 m MAE in sparse scenes to 0.296 m in medium scenes and 0.369 m in dense scenes. Dense-return scenes contain more radar-visible surfaces and depth transitions, making the reconstruction more complex. Across range, we report absolute relative error (AbsRel), the per-pixel depth error divided by the ground-truth depth, which measures error relative to how far the surface is and is therefore comparable across bins. The trend is not uniform. The lower quartile stays below 0.1 in every bin for GRADE and Ours_radar; Ours_diffusion exceeds 0.1 only at 8–10 m. For GRADE, the upper quartile grows steadily with range, from about 0.13 within 4 m to 0.37 in the farthest bin, and the median rises from about 0.07 within 4 m to 0.18 at 8–10 m before easing slightly in the last bin. Across both analyses, error increases with return density and range, as one would expect with any radar system. Ours_diffusion follows the same trend but is consistently worse, with MAE rising from 0.343 m in sparse scenes to 0.422 m in dense scenes and median AbsRel reaching 0.216 at 8–10 m. Without RGB guidance, this additional diffusion error (0.216 versus 0.179 AbsRel for GRADE) indicates a greater risk of hallucinated geometry.
+
+
+
+
+5.6. Performance Across Scene Complexity
+
+
+
+We evaluate performance across scene complexity using grayscale RMS contrast of the reference RGB image as a measurable image-based proxy. We split the test set at its tercile boundaries into simple, medium, and complex groups and report medians for GRADE and all five baselines.
+
+
+
+Figure 14 shows that LPIPS and CD increase with complexity for every method. GRADE has the lowest LPIPS and CD in all three groups. RadarCam-Depth is second-best in LPIPS, while GRT+Image is second-best in CD. The margin narrows in complex scenes, where the reference images contain more fine-scale structure than a single radar frame can resolve.
+
+
+
+
+
+
+
+
+
+Figure 14. LPIPS (left) and CD (right) across scene-complexity terciles. As scenes get more complex, every model degrades.
+
+
+
+
+
+6. Discussion and Limitations
+
+
+
+This work is a first realization of developing all-condition radar perception systems and there is plenty room for improvements and further work. We discuss a few points here.
+
+
+
+Computational cost.
+Iterative denoising is the main computational bottleneck. Radar-conditioned initialization reaches its best performance in 8 DDIM steps, but the current prototype is not designed for real-time wearable operation. Consistency distillation (Song et al., 2023) could reduce the number of passes, while quantization and smaller generative backbones could lower memory and per-step cost without changing the radar front end.
+
+
+
+Temporal consistency and stability.
+GRADE estimates each frame independently. This provides immediate depth without waiting for controlled sensor motion, but it does not enforce consistency across a sequence. Continuous mapping and spatial overlays could incorporate pose-aware latent constraints or short-window radar aggregation while retaining the single-frame estimate when motion or odometry is unreliable.
+
+
+
+Extreme and out-of-distribution conditions.
+Our building disjoint evaluations demonstrates transfer across unseen indoor spaces and real smoke, but does not cover outdoor geometry, unseen radar interference, different sensor configurations, or materials absent from the training set. Extending to these settings requires matched radar-depth data and explicit out-of-distribution testing. The radar module can be adapted to a new sensor or environment while preserving the generative refinement stage.
+
+
+
+Generative hallucination risks.
+The pretrained prior recovers structure missing from a single radar frame, but some details are inferred rather than directly measured. Across our experiments, radar-grounded generative refinement improves structural fidelity and reduces depth error overall. As visual features weaken, its advantage drops, and on some subsets it slightly trails the radar-only prediction. Plausible detail should therefore not automatically be treated as measured geometry. Per-pixel uncertainty, radar-consistency tests during generation, and confidence-aware visual guidance could determine when to refine, return radar-only depth, or abstain. Our modular design also allows newer diffusion, flow-matching, or multimodal generative models to replace the current backbone.
+
+
+
+
+7. Conclusion
+
+
+
+We presented GRADE, which grounds a generative vision prior in single-frame radar geometry to estimate dense metric depth under visual degradation. Across 12 buildings with real smoke, GRADE achieves the best result on every reported metric in both clear and smoke conditions.
+
+
+
+
+Acknowledgements
+
+
+
+We thank the anonymous reviewers and our shepherd for their insightful comments and suggestions for improving this paper.
+This work was partially supported by NSF Vines Award 2549442.
+
+
+
+
+References
+
+
+      
+
+Adhikari et al. (2022)
+
+Aakriti Adhikari, Hem
+Regmi, Sanjib Sur, and Srihari
+Nelakuditi. 2022.
+
+
+Mishape: Accurate human silhouettes and body joints
+from commodity millimeter-wave devices.
+
+
+Proceedings of the ACM on Interactive,
+Mobile, Wearable and Ubiquitous Technologies 6,
+3 (2022), 1–31.
+
+
+
+
+      
+
+Bai et al. (2022)
+
+Yang Bai, Nakul Garg,
+and Nirupam Roy. 2022.
+
+
+Spidr: Ultra-low-power acoustic spatial sensing for
+micro-robot navigation. In Proceedings of the 20th
+Annual International Conference on Mobile Systems, Applications and
+Services. 99–113.
+
+
+
+
+      
+
+Bijelic et al. (2020)
+
+Mario Bijelic, Tobias
+Gruber, Fahim Mannan, Florian Kraus,
+Werner Ritter, Klaus Dietmayer, and
+Felix Heide. 2020.
+
+
+Seeing through fog without seeing fog: Deep
+multimodal sensor fusion in unseen adverse weather. In
+Proceedings of the IEEE/CVF Conference on Computer
+Vision and Pattern Recognition. 11682–11692.
+
+
+
+
+      
+
+Bijelic et al. (2018)
+
+Mario Bijelic, Tobias
+Gruber, and Werner Ritter.
+2018.
+
+
+Benchmarking image sensors under adverse weather
+conditions for autonomous driving. In 2018 IEEE
+Intelligent Vehicles Symposium (IV). IEEE, 1773–1779.
+
+
+
+
+      
+
+Devices (2024)
+
+Analog Devices.
+2024.
+
+
+MAX30105 High-Sensitivity Optical Sensor for Smoke
+Detection Applications.
+
+
+https://www.analog.com/media/en/technical-documentation/data-sheets/MAX30105.pdf.
+
+
+
+
+      
+
+DJI (2024)
+
+DJI. 2024.
+
+
+Osmo Action 5 Pro.
+
+
+https://www.dji.com/osmo-action-5-pro.
+
+
+
+
+      
+
+Dodds et al. (2025)
+
+Laura Dodds, Tara
+Boroushaki, Cusuh Ham, and Fadel
+Adib. 2025.
+
+
+MITO: A Millimeter-Wave Dataset and Simulator for
+Non-Line-of-Sight Perception.
+
+
+arXiv preprint arXiv:2502.10259
+(2025).
+
+
+
+
+      
+
+Dreissig et al. (2023)
+
+Mariella Dreissig, Dominik
+Scheuble, Florian Piewak, and Joschka
+Boedecker. 2023.
+
+
+Survey on lidar perception in adverse weather
+conditions. In 2023 IEEE Intelligent Vehicles
+Symposium (IV). IEEE, 1–8.
+
+
+
+
+      
+
+Dubuisson and Jain (1994)
+
+M-P Dubuisson and Anil K
+Jain. 1994.
+
+
+A modified Hausdorff distance for object matching.
+In Proceedings of 12th international conference on
+pattern recognition, Vol. 1. IEEE,
+566–568.
+
+
+
+
+      
+
+Engin et al. (2018)
+
+Deniz Engin, Anil
+Genç, and Hazim Kemal Ekenel.
+2018.
+
+
+Cycle-dehaze: Enhanced cyclegan for single image
+dehazing. In Proceedings of the IEEE conference on
+computer vision and pattern recognition workshops.
+825–833.
+
+
+
+
+      
+
+Fan et al. (2017)
+
+Haoqiang Fan, Hao Su,
+and Leonidas J Guibas. 2017.
+
+
+A point set generation network for 3d object
+reconstruction from a single image. In Proceedings
+of the IEEE conference on computer vision and pattern recognition.
+605–613.
+
+
+
+
+      
+
+Ganj et al. (2024)
+
+Ashkan Ganj, Yiqin Zhao,
+Hang Su, and Tian Guo.
+2024.
+
+
+Mobile AR depth estimation: Challenges &
+prospects. In Proceedings of the 25th
+International Workshop on Mobile Computing Systems and Applications.
+21–26.
+
+
+
+
+      
+
+Gao et al. (2021)
+
+Xiangyu Gao, Sumit Roy,
+and Guanbin Xing. 2021.
+
+
+MIMO-SAR: A hierarchical high-resolution imaging
+algorithm for mmWave FMCW radar in autonomous driving.
+
+
+IEEE Transactions on Vehicular Technology
+70, 8 (2021),
+7322–7334.
+
+
+
+
+      
+
+Garg et al. (2021)
+
+Nakul Garg, Yang Bai,
+and Nirupam Roy. 2021.
+
+
+Owlet: Enabling spatial information in ubiquitous
+acoustic devices. In Proceedings of the 19th
+Annual International Conference on Mobile Systems, Applications, and
+Services. 255–268.
+
+
+
+
+      
+
+Garg and Roy (2023)
+
+Nakul Garg and Nirupam
+Roy. 2023.
+
+
+Sirius: A self-localization system for
+resource-constrained iot sensors. In Proceedings
+of the 21st annual international conference on mobile systems, applications
+and services. 289–302.
+
+
+
+
+      
+
+Guan et al. (2020)
+
+Junfeng Guan, Sohrab
+Madani, Suraj Jog, Saurabh Gupta, and
+Haitham Hassanieh. 2020.
+
+
+Through fog high-resolution imaging using
+millimeter wave radar. In Proceedings of the
+IEEE/CVF Conference on Computer Vision and Pattern Recognition.
+11464–11473.
+
+
+
+
+      
+
+Guizilini et al. (2023)
+
+Vitor Guizilini, Igor
+Vasiljevic, Dian Chen, Rareş
+Ambruš, and Adrien Gaidon.
+2023.
+
+
+Towards Zero-Shot Scale-Aware Monocular Depth
+Estimation. In Proceedings of the IEEE/CVF
+International Conference on Computer Vision (ICCV).
+9233–9243.
+
+
+
+
+      
+
+Guo et al. (2021)
+
+Qing Guo, Jingyang Sun,
+Felix Juefei-Xu, Lei Ma,
+Xiaofei Xie, Wei Feng,
+Yang Liu, and Jianjun Zhao.
+2021.
+
+
+Efficientderain: Learning pixel-wise dilation
+filtering for high-efficiency single-image deraining. In
+Proceedings of the AAAI Conference on Artificial
+Intelligence, Vol. 35. 1487–1495.
+
+
+
+
+      
+
+He et al. (2025)
+
+Jing He, Haodong Li,
+Wei Yin, Yixun Liang,
+Leheng Li, Kaiqiang Zhou,
+Hongbo Zhang, Bingbing Liu, and
+YingCong Chen. 2025.
+
+
+Lotus: Diffusion-based visual foundation model for
+high-quality dense prediction. In International
+Conference on Learning Representations, Vol. 2025.
+89454–89467.
+
+
+
+
+      
+
+Ho et al. (2020)
+
+Jonathan Ho, Ajay Jain,
+and Pieter Abbeel. 2020.
+
+
+Denoising diffusion probabilistic models.
+
+
+Advances in neural information processing
+systems 33 (2020),
+6840–6851.
+
+
+
+
+      
+
+Huang et al. (2025a)
+
+Tianshu Huang, Akarsh
+Prabhakara, Chuhan Chen, Jay Karhade,
+Deva Ramanan, Matthew O’toole, and
+Anthony Rowe. 2025a.
+
+
+Towards foundational models for single-chip radar.
+In Proceedings of the IEEE/CVF International
+Conference on Computer Vision. 24655–24665.
+
+
+
+
+      
+
+Huang et al. (2025b)
+
+Xun Huang, Ziyu Xu,
+Hai Wu, Jinlong Wang,
+Qiming Xia, Yan Xia,
+Jonathan Li, Kyle Gao,
+Chenglu Wen, and Cheng Wang.
+2025b.
+
+
+L4dr: Lidar-4dradar fusion for weather-robust 3d
+object detection. In Proceedings of the AAAI
+Conference on Artificial Intelligence, Vol. 39.
+3806–3814.
+
+
+
+
+      
+
+Instruments (2024a)
+
+Texas Instruments.
+2024a.
+
+
+DCA1000 evaluation module for real-time data capture
+and streaming.
+
+
+https://www.ti.com/tool/DCA1000EVM.
+
+
+
+
+      
+
+Instruments (2024b)
+
+Texas Instruments.
+2024b.
+
+
+IWR1843 BoosterPack evaluation module for single-chip
+77GHz mmWave sensor.
+
+
+https://www.ti.com/tool/IWR1843BOOST.
+
+
+
+
+      
+
+Ke et al. (2024)
+
+Bingxin Ke, Anton
+Obukhov, Shengyu Huang, Nando Metzger,
+Rodrigo Caye Daudt, and Konrad
+Schindler. 2024.
+
+
+Repurposing diffusion-based image generators for
+monocular depth estimation. In Proceedings of the
+IEEE/CVF conference on computer vision and pattern recognition.
+9492–9502.
+
+
+
+
+      
+
+Kim et al. (2026)
+
+Ye-Bon Kim, Seung-Soo
+Han, and Han Lim Lee. 2026.
+
+
+Cost-Effective FMCW Radar With Enhanced Tracking
+Coverage for Smart Healthcare Applications.
+
+
+IEEE Transactions on Consumer Electronics
+(2026).
+
+
+
+
+      
+
+Kingma and Ba (2014)
+
+Diederik P Kingma and
+Jimmy Ba. 2014.
+
+
+Adam: A method for stochastic optimization.
+
+
+arXiv preprint arXiv:1412.6980
+(2014).
+
+
+
+
+      
+
+Krizhevsky et al. (2012)
+
+Alex Krizhevsky, Ilya
+Sutskever, and Geoffrey E Hinton.
+2012.
+
+
+Imagenet classification with deep convolutional
+neural networks.
+
+
+Advances in neural information processing
+systems 25 (2012).
+
+
+
+
+      
+
+Lai et al. (2024)
+
+Haowen Lai, Gaoxiang Luo,
+Yifei Liu, and Mingmin Zhao.
+2024.
+
+
+Enabling visual recognition at radio frequency. In
+Proceedings of the 30th Annual International
+Conference on Mobile Computing and Networking. 388–403.
+
+
+
+
+      
+
+Li et al. (2024)
+
+Han Li, Yukai Ma,
+Yaqing Gu, Kewei Hu,
+Yong Liu, and Xingxing Zuo.
+2024.
+
+
+Radarcam-depth: Radar-camera fusion for depth
+estimation with learned metric scale. In 2024 IEEE
+International Conference on Robotics and Automation (ICRA). IEEE,
+10665–10672.
+
+
+
+
+      
+
+Liang et al. (2021)
+
+Jingyun Liang, Jiezhang
+Cao, Guolei Sun, Kai Zhang,
+Luc Van Gool, and Radu Timofte.
+2021.
+
+
+Swinir: Image restoration using swin transformer.
+In Proceedings of the IEEE/CVF international
+conference on computer vision. 1833–1844.
+
+
+
+
+      
+
+Lin et al. (2025)
+
+Haotong Lin, Sili Chen,
+Junhao Liew, Donny Y Chen,
+Zhenyu Li, Guang Shi,
+Jiashi Feng, and Bingyi Kang.
+2025.
+
+
+Depth anything 3: Recovering the visual space from
+any views.
+
+
+arXiv preprint arXiv:2511.10647
+(2025).
+
+
+
+
+      
+
+Long et al. (2021)
+
+Yunfei Long, Daniel
+Morris, Xiaoming Liu, Marcos Castro,
+Punarjay Chakravarty, and Praveen
+Narayanan. 2021.
+
+
+Radar-camera pixel depth association for depth
+completion. In Proceedings of the IEEE/CVF
+Conference on Computer Vision and Pattern Recognition.
+12507–12516.
+
+
+
+
+      
+
+Lu et al. (2020)
+
+Chris Xiaoxuan Lu, Stefano
+Rosa, Peijun Zhao, Bing Wang,
+Changhao Chen, John A Stankovic,
+Niki Trigoni, and Andrew Markham.
+2020.
+
+
+See through smoke: robust indoor mapping with
+low-cost mmwave radar. In Proceedings of the 18th
+International Conference on Mobile Systems, Applications, and Services.
+14–27.
+
+
+
+
+      
+
+Luan et al. (2024)
+
+Kai Luan, Chenghao Shi,
+Neng Wang, Yuwei Cheng,
+Huimin Lu, and Xieyuanli Chen.
+2024.
+
+
+Diffusion-based point cloud super-resolution for
+mmwave radar data. In 2024 IEEE International
+Conference on Robotics and Automation (ICRA). IEEE,
+11171–11177.
+
+
+
+
+      
+
+Lugmayr et al. (2022)
+
+Andreas Lugmayr, Martin
+Danelljan, Andres Romero, Fisher Yu,
+Radu Timofte, and Luc Van Gool.
+2022.
+
+
+Repaint: Inpainting using denoising diffusion
+probabilistic models. In Proceedings of the
+IEEE/CVF conference on computer vision and pattern recognition.
+11461–11471.
+
+
+
+
+      
+
+Maier et al. (2012)
+
+Daniel Maier, Armin
+Hornung, and Maren Bennewitz.
+2012.
+
+
+Real-time navigation in 3D environments based on
+depth camera data. In 2012 12th IEEE-RAS
+International Conference on Humanoid Robots (Humanoids 2012). IEEE,
+692–697.
+
+
+
+
+      
+
+Ouster, Inc. (2021)
+
+Ouster, Inc.
+2021.
+
+
+Introducing the L2X chip: 2X the
+processing power, 2X the data output to power Ouster’s most reliable and
+rugged sensors.
+
+
+
+Retrieved December 27, 2025 from https://ouster.com/insights/blog/introducing-the-l2x-chip
+
+
+      
+
+Palladin et al. (2024)
+
+Edoardo Palladin, Roland
+Dietze, Praveen Narayanan, Mario
+Bijelic, and Felix Heide.
+2024.
+
+
+Samfusion: Sensor-adaptive multimodal fusion for 3d
+object detection in adverse weather. In European
+Conference on Computer Vision. Springer, 484–503.
+
+
+
+
+      
+
+Prabhakara et al. (2023)
+
+Akarsh Prabhakara, Tao
+Jin, Arnav Das, Gantavya Bhatt,
+Lilly Kumari, Elahe Soltanaghai,
+Jeff Bilmes, Swarun Kumar, and
+Anthony Rowe. 2023.
+
+
+Radarhd: Demonstrating lidar-like point clouds from
+mmwave radar. In Proceedings of the 29th Annual
+International Conference on Mobile Computing and Networking.
+1–3.
+
+
+
+
+      
+
+Qwake Technologies (2025)
+
+Qwake Technologies.
+2025.
+
+
+The Navigator: Hands-Free AR Vision
+& Navigation.
+
+
+
+Retrieved December 27, 2025 from https://www.qwake.tech/navigator
+
+
+      
+
+Rombach et al. (2022)
+
+Robin Rombach, Andreas
+Blattmann, Dominik Lorenz, Patrick
+Esser, and Björn Ommer.
+2022.
+
+
+High-resolution image synthesis with latent
+diffusion models. In Proceedings of the IEEE/CVF
+conference on computer vision and pattern recognition.
+10684–10695.
+
+
+
+
+      
+
+Saadat et al. (2020)
+
+Moh Sabbir Saadat, Sanjib
+Sur, Srihari Nelakuditi, and Parmesh
+Ramanathan. 2020.
+
+
+Millicam: Hand-held millimeter-wave imaging. In
+2020 29th International Conference on Computer
+Communications and Networks (ICCCN). IEEE, 1–9.
+
+
+
+
+      
+
+Saharia et al. (2022)
+
+Chitwan Saharia, William
+Chan, Huiwen Chang, Chris Lee,
+Jonathan Ho, Tim Salimans,
+David Fleet, and Mohammad Norouzi.
+2022.
+
+
+Palette: Image-to-image diffusion models. In
+ACM SIGGRAPH 2022 conference proceedings.
+1–10.
+
+
+
+
+      
+
+Secci and Ceccarelli (2020)
+
+Francesco Secci and
+Andrea Ceccarelli. 2020.
+
+
+On failures of RGB cameras and their effects in
+autonomous driving applications. In 2020 IEEE 31st
+International Symposium on Software Reliability Engineering (ISSRE). IEEE,
+13–24.
+
+
+
+
+      
+
+Singh et al. (2023)
+
+Akash Deep Singh, Yunhao
+Ba, Ankur Sarker, Howard Zhang,
+Achuta Kadambi, Stefano Soatto,
+Mani Srivastava, and Alex Wong.
+2023.
+
+
+Depth estimation from camera image and mmwave radar
+point cloud. In Proceedings of the IEEE/CVF
+Conference on Computer Vision and Pattern Recognition.
+9275–9285.
+
+
+
+
+      
+
+Song et al. (2020)
+
+Jiaming Song, Chenlin
+Meng, and Stefano Ermon.
+2020.
+
+
+Denoising diffusion implicit models.
+
+
+arXiv preprint arXiv:2010.02502
+(2020).
+
+
+
+
+      
+
+Song et al. (2023)
+
+Yang Song, Prafulla
+Dhariwal, Mark Chen, and Ilya
+Sutskever. 2023.
+
+
+Consistency models.
+
+
+arXiv preprint arXiv:2303.01469
+(2023).
+
+
+
+
+      
+
+Stereolabs (2024)
+
+Stereolabs.
+2024.
+
+
+ZED 2i Stereo Camera.
+
+
+https://www.stereolabs.com/store/products/zed-2i.
+
+
+
+
+      
+
+Sun et al. (2024)
+
+Huawei Sun, Hao Feng,
+Julius Ott, Lorenzo Servadei, and
+Robert Wille. 2024.
+
+
+Cafnet: A confidence-driven framework for radar
+camera depth estimation. In 2024 IEEE/RSJ
+International Conference on Intelligent Robots and Systems (IROS). IEEE,
+2734–2740.
+
+
+
+
+      
+
+Wang et al. (2020)
+
+Hongling Wang, Chengjin
+Zhang, Yong Song, Bao Pang, and
+Guangyuan Zhang. 2020.
+
+
+Three-dimensional reconstruction based on visual
+SLAM of mobile robot in search and rescue disaster scenarios.
+
+
+Robotica 38,
+2 (2020), 350–373.
+
+
+
+
+      
+
+Wang et al. (2025)
+
+Yiran Wang, Jiaqi Li,
+Chaoyi Hong, Ruibo Li,
+Liusheng Sun, Xiao Song,
+Zhe Wang, Zhiguo Cao, and
+Guosheng Lin. 2025.
+
+
+TacoDepth: Towards Efficient Radar-Camera Depth
+Estimation with One-stage Fusion. In Proceedings
+of the Computer Vision and Pattern Recognition Conference.
+10523–10533.
+
+
+
+
+      
+
+Wang et al. (2004)
+
+Zhou Wang, A.C. Bovik,
+H.R. Sheikh, and E.P. Simoncelli.
+2004.
+
+
+Image quality assessment: from error visibility to
+structural similarity.
+
+
+IEEE Transactions on Image Processing
+13, 4 (2004),
+600–612.
+
+
+doi:10.1109/TIP.2003.819861
+
+
+      
+
+Wijayathunga et al. (2023)
+
+Liyana Wijayathunga,
+Alexander Rassau, and Douglas Chai.
+2023.
+
+
+Challenges and solutions for autonomous ground
+robot scene understanding and navigation in unstructured outdoor
+environments: A review.
+
+
+Applied Sciences 13,
+17 (2023), 9877.
+
+
+
+
+      
+
+Xiong et al. (2017)
+
+Zhiwei Xiong, Yueyi
+Zhang, Feng Wu, and Wenjun Zeng.
+2017.
+
+
+Computational depth sensing: Toward
+high-performance commodity depth cameras.
+
+
+IEEE signal processing magazine
+34, 3 (2017),
+55–68.
+
+
+
+
+      
+
+Xue et al. (2022)
+
+Hongfei Xue, Qiming Cao,
+Yan Ju, Haochen Hu,
+Haoyu Wang, Aidong Zhang, and
+Lu Su. 2022.
+
+
+M4esh: mmwave-based 3d human mesh construction for
+multiple subjects. In Proceedings of the 20th ACM
+Conference on Embedded Networked Sensor Systems. 391–406.
+
+
+
+
+      
+
+Yang et al. (2025)
+
+Haochen Yang, Lei Li,
+Jiacheng Guo, Baolu Li,
+Minghai Qin, Hongkai Yu, and
+Tianyun Zhang. 2025.
+
+
+DA3D: Domain-Aware Dynamic Adaptation for
+All-Weather Multimodal 3D Detection. In
+Proceedings of the 33rd ACM International
+Conference on Multimedia. 2150–2158.
+
+
+
+
+      
+
+Yanik et al. (2020)
+
+Muhammet Emin Yanik, Dan
+Wang, and Murat Torlak.
+2020.
+
+
+Development and demonstration of MIMO-SAR mmWave
+imaging testbeds.
+
+
+IEEE Access 8
+(2020), 126019–126038.
+
+
+
+
+      
+
+Zamir et al. (2021)
+
+Syed Waqas Zamir, Aditya
+Arora, Salman Khan, Munawar Hayat,
+Fahad Shahbaz Khan, Ming-Hsuan Yang,
+and Ling Shao. 2021.
+
+
+Multi-stage progressive image restoration. In
+Proceedings of the IEEE/CVF conference on computer
+vision and pattern recognition. 14821–14831.
+
+
+
+
+      
+
+Zhang et al. (2023)
+
+Lvmin Zhang, Anyi Rao,
+and Maneesh Agrawala. 2023.
+
+
+Adding conditional control to text-to-image
+diffusion models. In 2023 IEEE/CVF International
+Conference on Computer Vision (ICCV). IEEE, 3813–3824.
+
+
+
+
+      
+
+Zhang et al. (2018)
+
+Richard Zhang, Phillip
+Isola, Alexei A Efros, Eli Shechtman,
+and Oliver Wang. 2018.
+
+
+The unreasonable effectiveness of deep features as
+a perceptual metric. In Proceedings of the IEEE
+conference on computer vision and pattern recognition.
+586–595.
+
+
+
+
+      
+
+Zhang et al. (2024)
+
+Ruibin Zhang, Donglai
+Xue, Yuhan Wang, Ruixu Geng, and
+Fei Gao. 2024.
+
+
+Towards dense and accurate radar perception via
+efficient cross-modal diffusion model.
+
+
+IEEE Robotics and Automation Letters
+9, 9 (2024),
+7429–7436.
+
+
+
+
+      
+
+Zhao and Garg (2026)
+
+Bin Zhao and Nakul
+Garg. 2026.
+
+
+RadarSFD: Single-Frame Diffusion with Pretrained
+Priors for Radar Point Clouds. In 2026 IEEE
+International Conference on Robotics and Automation (ICRA). IEEE.
+
+
+
+
+      
+
+Zhou et al. (2025)
+
+Kaichen Zhou, Laura
+Dodds, Sayed Saad Afzal, and Fadel
+Adib. 2025.
+
+
+RISE: Single Static Radar-based Indoor Scene
+Understanding.
+
+
+arXiv preprint arXiv:2511.14019
+(2025).
+
+
+
+
+    
+
+
+
+
+
+
+  
+    Experimental support, please
+    view the build logs
+    for errors. Generated by
+    
+      
+        L
+        A
+        T
+        E
+      
+      xml
+      
+    .
+  
+  
+    
+Instructions for reporting errors
+    
+We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+      support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+      methods listed below:
+    
+      
+Click the "Report Issue" (
+            
+          ) button, located in the page header.
+    
+    
+Tip: You can select the relevant text first, to include it in your report.
+    
+Our team has already identified the following issues. We appreciate your time reviewing and reporting rendering errors we
+      may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+      should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+      all.
+    
+Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a list of packages that need conversion, and welcome developer contributions.
+  
+
+  
+    
+      
+        We gratefully acknowledge support from
+        our major funders,
+        member institutions, ,
+        and all contributors.
+      
+      
+        About
+        ·
+        Help
+        ·
+        Contact
+        ·
+        Subscribe
+        ·
+        Copyright
+        ·
+        Privacy
+        ·
+        Accessibility
+        ·
+        Operational Status (opens in new tab)
+      
+    
+
+    
+      Major funding support from
+      
+        
+          
+        
+        
+          
+        
+        
+          
+        
+      
+    
+  
+
+  
+    
+      
+    
+  
+
+
