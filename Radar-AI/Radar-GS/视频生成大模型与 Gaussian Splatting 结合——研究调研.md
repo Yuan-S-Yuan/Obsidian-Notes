@@ -1,12 +1,12 @@
 
-## 三类结合方式及一类应用闭环
+## 主要技术路线
 
-| 路线 | 主要过程 | 最终输出 | 代表论文 |
-|---|---|---|---|
-| 视频生成帮助 GS | 生成多视角或多视角×时间的视频，再优化/预测 Gaussians | 静态 3D 或动态 4D 资产 | CAT4D、DimensionX、Diffusion4D、EG4D、Free4D |
-| 视频模型内部或解码端生成 GS | 利用视频模型特征/latent，通过显式三维模块或 GS 解码器输出 Gaussians | 可渲染三维表示 | GGS、Wonderland、VideoRFSplat、Lyra、FlashWorld |
-| GS 帮助视频生成 | 三维/四维表示渲染控制信号，或生成训练数据，交给视频模型 | 受控视频 | GS-DiT、Virtually Being、WorldSplat |
-| 场景与应用闭环 | 生成视频、GS 重建与再渲染交替，用于驾驶、机器人等 | 场景与合成数据 | StreetCrafter、EnerVerse |
+| 路线              | 主要过程                                         | 最终输出            | 代表论文                                        |
+| --------------- | -------------------------------------------- | --------------- | ------------------------------------------- |
+| 视频生成帮助 GS       | 生成多视角或多视角×时间的视频，再优化/预测 Gaussians             | 静态 3D 或动态 4D 资产 | CAT4D、DimensionX、Diffusion4D、EG4D、Free4D    |
+| 视频模型内部或解码端生成 GS | 利用视频模型特征/latent，通过显式三维模块或 GS 解码器输出 Gaussians | 可渲染三维表示         | GGS、Wonderland、VideoRFSplat、Lyra、FlashWorld |
+| GS 帮助视频生成       | 三维/四维表示渲染控制信号，或生成训练数据，交给视频模型                 | 受控视频            | GS-DiT、Virtually Being、WorldSplat           |
+| 场景与应用闭环         | 生成视频、GS 重建与再渲染交替，用于驾驶、机器人等                   | 场景与合成数据         | StreetCrafter、EnerVerse                     |
 
 类别允许交叉。例如 WorldSplat 既生成 Gaussians，也用视频模型修复其渲染；GuideVD 与 VidSplat 既用 GS 约束视频生成，也用生成结果改善 GS。
 
@@ -34,8 +34,6 @@
 | 18 | StreetCrafter | CVPR 2025 | 浙大、理想汽车、Cornell | LiDAR 条件视频扩散 → 动态 GS 蒸馏；驾驶场景 |
 | 19 | Taming Video Diffusion Prior / GuideVD | CVPR 2025 | HKUST、华为诺亚 | GS 渲染约束视频去噪 → GS 补全；静态 3D |
 | 20 | VidSplat | SIGGRAPH 2026 Conference Paper | 清华、快手、Wayne State | 几何引导 Wan2.1 + 迭代 GS 重建；静态 3D |
-
-以上发表和机构证据逐篇列于下文。“SIGGRAPH Conference Papers”与“ACM TOG 期刊论文”是不同发表轨道，本报告没有将前者写成 TOG。
 
 ## 逐篇阅读卡片
 

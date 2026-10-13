@@ -1,12 +1,3 @@
----
-title: mmWave、VDM 与 Gaussian Splatting 融合：空间智能研究路线分析
-date: 2026-10-10
-type: 跨文献综合与研究设计
-state: 技术假设与实验方案，尚未开展复现
----
-
-# mmWave、VDM 与 Gaussian Splatting 融合：空间智能研究路线分析
-
 **核心判断：三者可以形成“实测约束—生成补全—显式空间状态—再观测校正”的系统。最值得研究的环节是：雷达究竟约束了哪些空间自由度，视频生成先验如何在这些约束下补全，GS 如何承载可持续更新的空间证据。**
 
 基于目录中已有的室内空间生成方案，建议先做**具有可观测性约束和证据来源记忆的生成式三维重建**；基于已有世界模型资料，第二条主线是**Doppler 约束的动态 Gaussian 状态与未来预测**。联合三维解码、主动感知和多模态数据引擎分别作为效率、决策和训练资源方面的延伸。
@@ -17,16 +8,16 @@ state: 技术假设与实验方案，尚未开展复现
 
 本次重点阅读了以下已有材料，并抽查与本课题有关的原始论文/项目页：
 
-| 项目资料 | 本次吸收的内容 | 需要进一步推进的部分 |
-|---|---|---|
-| [毫米波与前沿 AI 六板块简报](/Users/zqy/Radar-AI/毫米波与前沿AI技术结合项目论文简报.md) | RadarSplat、4DRadar-GS、Rad-GS、RaGS、GaussianCaR、DiffRadar、GRT 及原生雷达数据 | 将重建、检测、雷达渲染与视频生成的模块放到同一观测闭环；区分各自传感器配置 |
-| [RGB 与毫米波联合三维空间生成方案](/Users/zqy/Radar-AI/output/RGB-mmWave-3D-Research-2026-09-20/RGB与毫米波联合三维空间生成-技术调研与路线建议.md) | 室内静态场景、米制几何、RGB–深度/XYZ 联合生成、A/B/C 路线 | 从笼统的不确定性条件，推进到按方向约束、跨视图记忆和补全验证 |
-| [毫米波与世界模型融合分析](</Users/zqy/Radar-AI/Radar-World Model/Notes/毫米波雷达与世界模型融合：研究方向、证据评判与实验路线-2026-09-11.md>) | 运动信息保留、概率状态、动态 GS、主动感知、CRISP 与 WaveVerse | 明确 VDM 在状态提议、观测生成、离线教师中的不同作用；补上未来外推协议 |
-| [世界模型系统研究综述](</Users/zqy/Radar-AI/Radar-World Model/Notes/世界模型（World Models）系统研究综述.md>) | 观察/状态/动力学/动作与规划的区别 | 给“空间智能”和“世界模型”设定不同能力门槛 |
-| [WorldSplat 精读](</Users/zqy/Radar-AI/Radar-GS/Notes/WorldSplat- Gaussian-Centric Feed-Forward 4D Scene Generation for Autonomous Driving.md>) | RGB、米制深度、动态掩码联合 latent；GS 解码；渲染后视频增强 | 雷达应进入几何和运动状态；单独评估增强前 GS 与增强后视频 |
-| [MultiModalNVS 精读](</Users/zqy/Radar-AI/Radar-World Model/Notes/A Single Image and Multimodality Is All You Need for Novel View Synthesis.md>) | 雷达/LiDAR 的局部 GP 深度与不确定性作为 GEN3C 前端 | 作为必做基线，避免把“雷达深度替换单目深度”当作充分新贡献 |
-| [GRT 精读](/Users/zqy/Radar-AI/Radar-LLM/Notes/Towards Foundational Models for Single-Chip Radar.md) | 原始雷达、Doppler、CFAR 信息损失、I/Q-1M | 验证原生 RF 信息如何穿过融合编码器影响三维重建/预测 |
-| [视频生成与 GS 调研](</Users/zqy/Radar-AI/Radar-GS/视频生成大模型与 Gaussian Splatting 结合：研究调研.md>) | GS-DiT、GGS、CAT4D、DimensionX、Lyra、FlashWorld、GuideVD、VidSplat 等 | 将结构参考落实为可检验的雷达约束机制 |
+| 项目资料                                                                                                                                           | 本次吸收的内容                                                             | 需要进一步推进的部分                            |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------- |
+| [毫米波与前沿 AI 六板块简报](/Users/zqy/Radar-AI/毫米波与前沿AI技术结合项目论文简报.md)                                                                                   | RadarSplat、4DRadar-GS、Rad-GS、RaGS、GaussianCaR、DiffRadar、GRT 及原生雷达数据 | 将重建、检测、雷达渲染与视频生成的模块放到同一观测闭环；区分各自传感器配置 |
+| [RGB 与毫米波联合三维空间生成方案](/Users/zqy/Radar-AI/output/RGB-mmWave-3D-Research-2026-09-20/RGB与毫米波联合三维空间生成-技术调研与路线建议.md)                                | 室内静态场景、米制几何、RGB–深度/XYZ 联合生成、A/B/C 路线                                | 从笼统的不确定性条件，推进到按方向约束、跨视图记忆和补全验证        |
+| [毫米波与世界模型融合分析](</Users/zqy/Radar-AI/Radar-World Model/Notes/毫米波雷达与世界模型融合：研究方向、证据评判与实验路线-2026-09-11.md>)                                        | 运动信息保留、概率状态、动态 GS、主动感知、CRISP 与 WaveVerse                            | 明确 VDM 在状态提议、观测生成、离线教师中的不同作用；补上未来外推协议 |
+| [世界模型系统研究综述](</Users/zqy/Radar-AI/Radar-World Model/Notes/世界模型（World Models）系统研究综述.md>)                                                        | 观察/状态/动力学/动作与规划的区别                                                  | 给“空间智能”和“世界模型”设定不同能力门槛                |
+| [WorldSplat 精读](</Users/zqy/Radar-AI/Radar-GS/Notes/WorldSplat- Gaussian-Centric Feed-Forward 4D Scene Generation for Autonomous Driving.md>)  | RGB、米制深度、动态掩码联合 latent；GS 解码；渲染后视频增强                                | 雷达应进入几何和运动状态；单独评估增强前 GS 与增强后视频        |
+| [MultiModalNVS 精读](</Users/zqy/Radar-AI/Radar-World Model/Notes/A Single Image and Multimodality Is All You Need for Novel View Synthesis.md>) | 雷达/LiDAR 的局部 GP 深度与不确定性作为 GEN3C 前端                                  | 作为必做基线，避免把“雷达深度替换单目深度”当作充分新贡献         |
+| [GRT 精读](/Users/zqy/Radar-AI/Radar-LLM/Notes/Towards Foundational Models for Single-Chip Radar.md)                                             | 原始雷达、Doppler、CFAR 信息损失、I/Q-1M                                       | 验证原生 RF 信息如何穿过融合编码器影响三维重建/预测          |
+| [视频生成与 GS 调研](</Users/zqy/Radar-AI/Radar-GS/视频生成大模型与 Gaussian Splatting 结合：研究调研.md>)                                                           | GS-DiT、GGS、CAT4D、DimensionX、Lyra、FlashWorld、GuideVD、VidSplat 等      | 将结构参考落实为可检验的雷达约束机制                    |
 
 资料按更新时间与原始来源判断。9 月 11 日世界模型笔记中的 RaGS 尚未核实正式 venue，而当前六板块简报已收录其 CVPR 2026 条目；不沿用旧笔记的未核实标签作最新发表结论。本次主目标是方法分析，不重写这些原有精读笔记。
 
