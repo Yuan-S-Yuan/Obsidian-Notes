@@ -1,0 +1,58 @@
+[
+  {
+    "file": "K-Radar_NeurIPS2022.pdf",
+    "source_url": "https://papers.nips.cc/paper_files/paper/2022/file/185fdf627eaae2abab36205dcd19b817-Paper-Datasets_and_Benchmarks.pdf",
+    "bytes": 4194726,
+    "pages": 11,
+    "sha256": "3b07b2a926c195bd727cb67f61069ad5c82cfd6d3bbd73a10336f5af777d7446",
+    "checked_date": "2026-10-14"
+  },
+  {
+    "file": "RT-Pose_ECCV2024.pdf",
+    "source_url": "https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/07989.pdf",
+    "bytes": 3005901,
+    "pages": 19,
+    "sha256": "338316a8b1761f323fa1312082b470f7ab57063f38e9e9c55ddcd9fc9d52060b",
+    "checked_date": "2026-10-14"
+  },
+  {
+    "file": "RaDelft_TRS2024_preprint.pdf",
+    "source_url": "https://arxiv.org/pdf/2406.04723",
+    "bytes": 4018029,
+    "pages": 14,
+    "sha256": "cccad21258969e5a282b028d8ab26d41a302550412ad5d76f1e4577c734c4728",
+    "checked_date": "2026-10-14"
+  },
+  {
+    "file": "IFR_IROS2025.pdf",
+    "source_url": "https://events.infovaya.com/uploads/documents/1e/d7/206291-2874.pdf",
+    "bytes": 1738739,
+    "pages": 8,
+    "sha256": "d50e14dd73d9435f9348717f821e7fc2e3063f1d26e26fc0f8f960ab78f69832",
+    "checked_date": "2026-10-14"
+  },
+  {
+    "file": "DREAM-PCD_TIP2024_preprint2023.pdf",
+    "source_url": "https://arxiv.org/pdf/2309.15374",
+    "bytes": 28645882,
+    "pages": 13,
+    "sha256": "bc7395a6177d06dad2bbb7b3f51b61b268f69e2f9e7c3fd793dcf0adbf535e0b",
+    "checked_date": "2026-10-14"
+  },
+  {
+    "file": "RadarRGBD_preprint2025.pdf",
+    "source_url": "https://arxiv.org/pdf/2505.15860",
+    "bytes": 1134308,
+    "pages": 6,
+    "sha256": "4a57d41c34a3a11c9d2ae4caaa9f61e0b84c959ff9bbce950748bc11a49db2b1",
+    "checked_date": "2026-10-14"
+  },
+  {
+    "file": "RADIal_CVPR2022.pdf",
+    "source_url": "https://openaccess.thecvf.com/content/CVPR2022/papers/Rebut_Raw_High-Definition_Radar_for_Multi-Task_Learning_CVPR_2022_paper.pdf",
+    "bytes": 8338583,
+    "pages": 10,
+    "sha256": "f952c2203d707aa4406f66abf5beca5a041c335d485e9d505ca8ac0d8a30af27",
+    "checked_date": "2026-10-14"
+  }
+]
