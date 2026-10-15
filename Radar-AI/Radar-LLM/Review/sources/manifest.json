@@ -1,0 +1,827 @@
+[
+  {
+    "name": "RadarLLM",
+    "key": "IU6KJXD6",
+    "attachment": "RIGFU49M",
+    "pages": 13,
+    "metadata": {
+      "key": "IU6KJXD6",
+      "version": 1432,
+      "library": {
+        "type": "user",
+        "id": 12133404,
+        "name": "我的文库",
+        "links": {
+          "self": {
+            "href": "http://localhost:23119/api/users/12133404",
+            "type": "application/json"
+          },
+          "alternate": {
+            "href": "https://www.zotero.org/users/12133404",
+            "type": "text/html"
+          }
+        }
+      },
+      "links": {
+        "self": {
+          "href": "http://localhost:23119/api/users/12133404/items/IU6KJXD6",
+          "type": "application/json"
+        },
+        "alternate": {
+          "href": "https://www.zotero.org/users/12133404/items/IU6KJXD6",
+          "type": "text/html"
+        },
+        "attachment": {
+          "href": "http://localhost:23119/api/users/12133404/items/RIGFU49M",
+          "type": "application/json",
+          "attachmentType": "application/pdf",
+          "attachmentSize": 16218966
+        }
+      },
+      "meta": {
+        "creatorSummary": "Lai 等",
+        "parsedDate": "2025-11-17",
+        "numChildren": 4
+      },
+      "data": {
+        "key": "IU6KJXD6",
+        "version": 1432,
+        "itemType": "conferencePaper",
+        "title": "RadarLLM: Empowering Large Language Models to Understand Human Motion from Millimeter-Wave Point Cloud Sequence",
+        "abstractNote": "Millimeter-wave radar offers a privacy-preserving and environment-robust alternative to vision-based sensing, enabling human motion analysis in challenging conditions such as low light, occlusions, rain, or smoke. However, its sparse point clouds pose significant challenges for semantic understanding. We present RadarLLM, the first framework that leverages large language models (LLMs) for human motion understanding from radar signals. RadarLLM introduces two key innovations: (1) a motion-guided radar tokenizer based on our Aggregate VQ-VAE architecture, integrating deformable body templates and masked trajectory modeling to convert spatial-temporal radar sequences into compact semantic tokens; and (2) a radar-aware language model that establishes cross-modal alignment between radar and text in a shared embedding space. To overcome the scarcity of paired radar-text data, we generate a realistic radar-text dataset from motion-text datasets with a physics-aware synthesis pipeline. Extensive experiments on both synthetic and real-world benchmarks show that RadarLLM achieves state-of-the-art performance, enabling robust and interpretable motion understanding under privacy and visibility constraints, even in adverse environments. This paper has been accepted for presentation at AAAI 2026. This is an extended version with supplementary materials.",
+        "date": "2025-11-17",
+        "DOI": "10.48550/arXiv.2504.09862",
+        "citationKey": "laiRadarLLMEmpoweringLarge2025a",
+        "url": "http://arxiv.org/abs/2504.09862",
+        "accessDate": "2026-03-26T01:38:02Z",
+        "shortTitle": "RadarLLM",
+        "language": "en-US",
+        "libraryCatalog": "arXiv.org",
+        "extra": "arXiv:2504.09862 [cs]",
+        "publisher": "arXiv",
+        "proceedingsTitle": "Association for the Advancement of Artificial Intelligence",
+        "conferenceName": "Association for the Advancement of Artificial Intelligence",
+        "creators": [
+          {
+            "firstName": "Zengyuan",
+            "lastName": "Lai",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Jiarui",
+            "lastName": "Yang",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Songpengcheng",
+            "lastName": "Xia",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Lan",
+            "lastName": "Sun",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Renwen",
+            "lastName": "Wang",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Jianran",
+            "lastName": "Liu",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Qi",
+            "lastName": "Wu",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Ling",
+            "lastName": "Pei",
+            "creatorType": "author"
+          }
+        ],
+        "tags": [],
+        "collections": [
+          "CBCK8M8D",
+          "YME7PLRJ"
+        ],
+        "relations": {},
+        "dateAdded": "2026-03-26T01:38:02Z",
+        "dateModified": "2026-10-15T02:50:47Z"
+      }
+    }
+  },
+  {
+    "name": "Pose",
+    "key": "HPIS7XN4",
+    "attachment": "5MAMVMEB",
+    "pages": 16,
+    "metadata": {
+      "key": "HPIS7XN4",
+      "version": 1465,
+      "library": {
+        "type": "user",
+        "id": 12133404,
+        "name": "我的文库",
+        "links": {
+          "self": {
+            "href": "http://localhost:23119/api/users/12133404",
+            "type": "application/json"
+          },
+          "alternate": {
+            "href": "https://www.zotero.org/users/12133404",
+            "type": "text/html"
+          }
+        }
+      },
+      "links": {
+        "self": {
+          "href": "http://localhost:23119/api/users/12133404/items/HPIS7XN4",
+          "type": "application/json"
+        },
+        "alternate": {
+          "href": "https://www.zotero.org/users/12133404/items/HPIS7XN4",
+          "type": "text/html"
+        },
+        "attachment": {
+          "href": "http://localhost:23119/api/users/12133404/items/5MAMVMEB",
+          "type": "application/json",
+          "attachmentType": "application/pdf",
+          "attachmentSize": 3070278
+        }
+      },
+      "meta": {
+        "creatorSummary": "Zhang 等",
+        "parsedDate": "2026-08-04",
+        "numChildren": 4
+      },
+      "data": {
+        "key": "HPIS7XN4",
+        "version": 1465,
+        "itemType": "preprint",
+        "title": "Teaching Foundation Models to Read mmWave: Pose-Guided Kinematic Representation for Human Behavior Understanding",
+        "abstractNote": "Large language model agents need to perceive human behavior in physical environments. Millimeter-wave (mmWave) radar provides a privacy-friendly and contactless sensing modality, but radar observations are difficult to align with language. Existing radar-language methods often rely on synthetic data or lack explicit supervision for human body structure and motion. We present mmMind, a radar-language model that uses synchronized 3D pose as training-only supervision. A spatio-temporal radar encoder is pretrained to capture body configuration and motion dynamics, after which the pose head is removed so that inference requires radar alone. The learned radar representations are then aligned with an LLM for behavior captioning and spatio-temporal question answering. We also introduce mmMind-Bench, a real-world mmWave-language benchmark containing 17.9 hours of recordings from 23 participants across seven indoor environments. Experiments on captioning, question answering, and unseen-action generalization show that mmMind consistently outperforms existing radar-language baselines, while ablations confirm the importance of pose-guided pretraining.",
+        "date": "2026-08-04",
+        "DOI": "10.48550/arXiv.2608.04127",
+        "citationKey": "zhangTeachingFoundationModels2026",
+        "url": "http://arxiv.org/abs/2608.04127",
+        "accessDate": "2026-08-07T03:37:39Z",
+        "shortTitle": "Teaching Foundation Models to Read mmWave",
+        "language": "en-US",
+        "libraryCatalog": "arXiv.org",
+        "extra": "arXiv:2608.04127 [cs.CV]",
+        "repository": "arXiv",
+        "archiveID": "arXiv:2608.04127",
+        "creators": [
+          {
+            "firstName": "Duo",
+            "lastName": "Zhang",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Zhehui",
+            "lastName": "Yin",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Zhiyun",
+            "lastName": "Yao",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Haotong",
+            "lastName": "Qin",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Xusheng",
+            "lastName": "Zhang",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Hongliu",
+            "lastName": "Yang",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Jianyu",
+            "lastName": "Sun",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Junzhe",
+            "lastName": "Wang",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Zizhou",
+            "lastName": "Fan",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Michele",
+            "lastName": "Magno",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Daqing",
+            "lastName": "Zhang",
+            "creatorType": "author"
+          }
+        ],
+        "tags": [
+          {
+            "tag": "Computer Science - Computer Vision and Pattern Recognition",
+            "type": 1
+          }
+        ],
+        "collections": [
+          "CBCK8M8D",
+          "YME7PLRJ"
+        ],
+        "relations": {},
+        "dateAdded": "2026-08-07T03:37:39Z",
+        "dateModified": "2026-10-15T02:59:23Z"
+      }
+    }
+  },
+  {
+    "name": "Benchmark",
+    "key": "KUL6JKFC",
+    "attachment": "DZ2ZYQWP",
+    "pages": 12,
+    "metadata": {
+      "key": "KUL6JKFC",
+      "version": 1444,
+      "library": {
+        "type": "user",
+        "id": 12133404,
+        "name": "我的文库",
+        "links": {
+          "self": {
+            "href": "http://localhost:23119/api/users/12133404",
+            "type": "application/json"
+          },
+          "alternate": {
+            "href": "https://www.zotero.org/users/12133404",
+            "type": "text/html"
+          }
+        }
+      },
+      "links": {
+        "self": {
+          "href": "http://localhost:23119/api/users/12133404/items/KUL6JKFC",
+          "type": "application/json"
+        },
+        "alternate": {
+          "href": "https://www.zotero.org/users/12133404/items/KUL6JKFC",
+          "type": "text/html"
+        },
+        "attachment": {
+          "href": "http://localhost:23119/api/users/12133404/items/DZ2ZYQWP",
+          "type": "application/json",
+          "attachmentType": "application/pdf",
+          "attachmentSize": 2703161
+        }
+      },
+      "meta": {
+        "creatorSummary": "Shin 等",
+        "parsedDate": "2026",
+        "numChildren": 1
+      },
+      "data": {
+        "key": "KUL6JKFC",
+        "version": 1444,
+        "itemType": "conferencePaper",
+        "title": "Can Language Models Understand mmWave Data? Benchmarking Large Language Models for mmWave Radar-Based Human Understanding",
+        "date": "2026",
+        "citationKey": "shinCanLanguageModels",
+        "language": "en",
+        "libraryCatalog": "Zotero",
+        "proceedingsTitle": "IEEE / CVF Computer Vision and Pattern Recognition Conference",
+        "conferenceName": "IEEE / CVF Computer Vision and Pattern Recognition Conference",
+        "creators": [
+          {
+            "firstName": "Jeongwan",
+            "lastName": "Shin",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Jaehyeon",
+            "lastName": "Kim",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Donguk",
+            "lastName": "Ko",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Jaeho",
+            "lastName": "Choi",
+            "creatorType": "author"
+          }
+        ],
+        "tags": [
+          {
+            "tag": "/unread"
+          }
+        ],
+        "collections": [
+          "YME7PLRJ"
+        ],
+        "relations": {},
+        "dateAdded": "2026-10-14T09:12:09Z",
+        "dateModified": "2026-10-15T02:58:18Z"
+      }
+    }
+  },
+  {
+    "name": "mmExpert",
+    "key": "ZP38A96H",
+    "attachment": "AXPKPEBW",
+    "pages": 10,
+    "metadata": {
+      "key": "ZP38A96H",
+      "version": 1446,
+      "library": {
+        "type": "user",
+        "id": 12133404,
+        "name": "我的文库",
+        "links": {
+          "self": {
+            "href": "http://localhost:23119/api/users/12133404",
+            "type": "application/json"
+          },
+          "alternate": {
+            "href": "https://www.zotero.org/users/12133404",
+            "type": "text/html"
+          }
+        }
+      },
+      "links": {
+        "self": {
+          "href": "http://localhost:23119/api/users/12133404/items/ZP38A96H",
+          "type": "application/json"
+        },
+        "alternate": {
+          "href": "https://www.zotero.org/users/12133404/items/ZP38A96H",
+          "type": "text/html"
+        },
+        "attachment": {
+          "href": "http://localhost:23119/api/users/12133404/items/AXPKPEBW",
+          "type": "application/json",
+          "attachmentType": "application/pdf",
+          "attachmentSize": 17130431
+        }
+      },
+      "meta": {
+        "creatorSummary": "Yan 等",
+        "parsedDate": "2025",
+        "numChildren": 3
+      },
+      "data": {
+        "key": "ZP38A96H",
+        "version": 1446,
+        "itemType": "preprint",
+        "title": "mmExpert: Integrating Large Language Models for Comprehensive mmWave Data Synthesis and Understanding",
+        "abstractNote": "Millimeter-wave (mmWave) sensing technology holds significant value in human-centric applications, yet the high costs associated with data acquisition and annotation limit its widespread adoption in our daily lives. Concurrently, the rapid evolution of large language models (LLMs) has opened up opportunities for addressing complex human needs. This paper presents mmExpert, an innovative mmWave understanding framework consisting of a data generation flywheel that leverages LLMs to automate the generation of synthetic mmWave radar datasets for specific application scenarios, thereby training models capable of zero-shot generalization in real-world environments. Extensive experiments demonstrate that the data synthesized by mmExpert significantly enhances the performance of downstream models and facilitates the successful deployment of large language models for mmWave understanding.",
+        "date": "2025",
+        "DOI": "10.48550/ARXIV.2509.16521",
+        "citationKey": "yanMmExpertIntegratingLarge2025",
+        "url": "https://arxiv.org/abs/2509.16521",
+        "accessDate": "2026-06-07T02:19:12Z",
+        "shortTitle": "mmExpert",
+        "language": "en",
+        "libraryCatalog": "DOI.org (Datacite)",
+        "rights": "arXiv.org perpetual, non-exclusive license",
+        "extra": "Version Number: 1",
+        "repository": "arXiv",
+        "creators": [
+          {
+            "firstName": "Yifan",
+            "lastName": "Yan",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Shuai",
+            "lastName": "Yang",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Xiuzhen",
+            "lastName": "Guo",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Xiangguang",
+            "lastName": "Wang",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Wei",
+            "lastName": "Chow",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Yuanchao",
+            "lastName": "Shu",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Shibo",
+            "lastName": "He",
+            "creatorType": "author"
+          }
+        ],
+        "tags": [
+          {
+            "tag": "FOS: Computer and information sciences",
+            "type": 1
+          },
+          {
+            "tag": "Machine Learning (cs.LG)",
+            "type": 1
+          }
+        ],
+        "collections": [
+          "CBCK8M8D",
+          "YME7PLRJ"
+        ],
+        "relations": {},
+        "dateAdded": "2026-06-07T02:19:12Z",
+        "dateModified": "2026-10-15T02:58:24Z"
+      }
+    }
+  },
+  {
+    "name": "RAGent",
+    "key": "X3MMAH4Y",
+    "attachment": "HTAHD6UJ",
+    "pages": 15,
+    "metadata": {
+      "key": "X3MMAH4Y",
+      "version": 1452,
+      "library": {
+        "type": "user",
+        "id": 12133404,
+        "name": "我的文库",
+        "links": {
+          "self": {
+            "href": "http://localhost:23119/api/users/12133404",
+            "type": "application/json"
+          },
+          "alternate": {
+            "href": "https://www.zotero.org/users/12133404",
+            "type": "text/html"
+          }
+        }
+      },
+      "links": {
+        "self": {
+          "href": "http://localhost:23119/api/users/12133404/items/X3MMAH4Y",
+          "type": "application/json"
+        },
+        "alternate": {
+          "href": "https://www.zotero.org/users/12133404/items/X3MMAH4Y",
+          "type": "text/html"
+        },
+        "attachment": {
+          "href": "http://localhost:23119/api/users/12133404/items/HTAHD6UJ",
+          "type": "application/json",
+          "attachmentType": "application/pdf",
+          "attachmentSize": 8797179
+        }
+      },
+      "meta": {
+        "creatorSummary": "Han 等",
+        "parsedDate": "2026-03-29",
+        "numChildren": 2
+      },
+      "data": {
+        "key": "X3MMAH4Y",
+        "version": 1452,
+        "itemType": "preprint",
+        "title": "RAGent: Physics-Aware Agentic Reasoning for Training-Free mmWave Human Activity Recognition",
+        "abstractNote": "Millimeter-wave (mmWave) radar enables privacy-preserving human activity recognition (HAR), yet real-world deployment remains hindered by costly annotation and poor transferability under domain shift. Although prior efforts partially alleviate these challenges, most still require retraining or adaptation for each new deployment setting. This keeps mmWave HAR in a repeated collect-tune-redeploy cycle, making scalable real-world deployment difficult. In this paper, we present RAGent, a deployment-time training-free framework for mmWave HAR that reformulates recognition as evidence-grounded inference over reusable radar knowledge rather than deployment-specific model optimization. Offline, RAGent constructs a reusable radar knowledge base through constrained cross-modal supervision, where a Vision-Language Model (VLM) transfers activity semantics from synchronized videos to paired radar segments without manual radar annotation. At deployment time, RAGent recognizes activities from radar alone by retrieving physically comparable precedents in an explicit kinematic space and resolving the final label through structured multi-role reasoning. The reasoning protocol is further refined offline through zero-gradient self-evolution. Extensive experiments on a self-collected dataset show that RAGent achieves 93.39% accuracy without per-domain retraining or target-domain adaptation, while generalizing robustly across domains.",
+        "date": "2026-03-29",
+        "DOI": "10.48550/arXiv.2603.27571",
+        "citationKey": "hanRAGentPhysicsAwareAgentic2026",
+        "url": "http://arxiv.org/abs/2603.27571",
+        "accessDate": "2026-05-07T02:00:22Z",
+        "shortTitle": "RAGent",
+        "language": "en-US",
+        "libraryCatalog": "arXiv.org",
+        "extra": "arXiv:2603.27571 [cs]",
+        "repository": "arXiv",
+        "archiveID": "arXiv:2603.27571",
+        "creators": [
+          {
+            "firstName": "Mingda",
+            "lastName": "Han",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Huanqi",
+            "lastName": "Yang",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Zehua",
+            "lastName": "Sun",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Wenhao",
+            "lastName": "Li",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Yanni",
+            "lastName": "Yang",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Guoming",
+            "lastName": "Zhang",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Yetong",
+            "lastName": "Cao",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Weitao",
+            "lastName": "Xu",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Pengfei",
+            "lastName": "Hu",
+            "creatorType": "author"
+          }
+        ],
+        "tags": [],
+        "collections": [
+          "CBCK8M8D",
+          "YME7PLRJ"
+        ],
+        "relations": {},
+        "dateAdded": "2026-05-07T02:00:22Z",
+        "dateModified": "2026-10-15T02:59:02Z"
+      }
+    }
+  },
+  {
+    "name": "HoloLLM",
+    "key": "SQTKD5VY",
+    "attachment": "62YS8CVX",
+    "pages": 20,
+    "metadata": {
+      "key": "SQTKD5VY",
+      "version": 1460,
+      "library": {
+        "type": "user",
+        "id": 12133404,
+        "name": "我的文库",
+        "links": {
+          "self": {
+            "href": "http://localhost:23119/api/users/12133404",
+            "type": "application/json"
+          },
+          "alternate": {
+            "href": "https://www.zotero.org/users/12133404",
+            "type": "text/html"
+          }
+        }
+      },
+      "links": {
+        "self": {
+          "href": "http://localhost:23119/api/users/12133404/items/SQTKD5VY",
+          "type": "application/json"
+        },
+        "alternate": {
+          "href": "https://www.zotero.org/users/12133404/items/SQTKD5VY",
+          "type": "text/html"
+        },
+        "attachment": {
+          "href": "http://localhost:23119/api/users/12133404/items/62YS8CVX",
+          "type": "application/json",
+          "attachmentType": "application/pdf",
+          "attachmentSize": 2890004
+        }
+      },
+      "meta": {
+        "creatorSummary": "⁨Zhou⁩和⁨Yang⁩",
+        "parsedDate": "2025",
+        "numChildren": 5
+      },
+      "data": {
+        "key": "SQTKD5VY",
+        "version": 1460,
+        "itemType": "conferencePaper",
+        "title": "HoloLLM: Multisensory Foundation Model for Language-Grounded Human Sensing and Reasoning",
+        "abstractNote": "Embodied agents operating in smart homes must understand human behavior through diverse sensory inputs and communicate via natural language. While Vision-Language Models (VLMs) have enabled impressive language-grounded perception, their reliance on visual data limits robustness in real-world scenarios with occlusions, poor lighting, or privacy constraints. In this paper, we introduce HoloLLM, a Multimodal Large Language Model (MLLM) that integrates uncommon but powerful sensing modalities, such as LiDAR, infrared, mmWave radar, and WiFi, to enable seamless human perception and reasoning across heterogeneous environments. We address two key challenges: (1) the scarcity of aligned modalitytext data for rare sensors, and (2) the heterogeneity of their physical signal representations. To overcome these, we design a Universal Modality-Injection Projector (UMIP) that enhances pre-aligned modality embeddings with fine-grained, textaligned features from tailored encoders via coarse-to-fine cross-attention without introducing significant alignment overhead. We further introduce a human-VLM collaborative data curation pipeline to generate paired textual annotations for sensing datasets. Extensive experiments on two newly constructed benchmarks show that HoloLLM significantly outperforms existing MLLMs, improving languagegrounded human sensing accuracy by up to 30%. This work establishes a new foundation for real-world, language-informed multisensory embodied intelligence.",
+        "date": "2025",
+        "DOI": "10.48550/ARXIV.2505.17645",
+        "citationKey": "zhouHoloLLMMultisensoryFoundation2025",
+        "url": "https://arxiv.org/abs/2505.17645",
+        "accessDate": "2026-05-13T07:21:57Z",
+        "shortTitle": "HoloLLM",
+        "language": "en",
+        "libraryCatalog": "DOI.org (Datacite)",
+        "rights": "arXiv.org perpetual, non-exclusive license",
+        "extra": "Version Number: 2",
+        "publisher": "arXiv",
+        "conferenceName": "Conference on Neural Information Processing Systems",
+        "creators": [
+          {
+            "firstName": "Chuhao",
+            "lastName": "Zhou",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Jianfei",
+            "lastName": "Yang",
+            "creatorType": "author"
+          }
+        ],
+        "tags": [
+          {
+            "tag": "/done"
+          }
+        ],
+        "collections": [
+          "CBCK8M8D",
+          "YME7PLRJ"
+        ],
+        "relations": {},
+        "dateAdded": "2026-05-13T07:21:57Z",
+        "dateModified": "2026-10-15T02:59:15Z"
+      }
+    }
+  },
+  {
+    "name": "TENT",
+    "key": "ARABU8ST",
+    "attachment": "HJNJ6KRU",
+    "pages": 13,
+    "metadata": {
+      "key": "ARABU8ST",
+      "version": 1467,
+      "library": {
+        "type": "user",
+        "id": 12133404,
+        "name": "我的文库",
+        "links": {
+          "self": {
+            "href": "http://localhost:23119/api/users/12133404",
+            "type": "application/json"
+          },
+          "alternate": {
+            "href": "https://www.zotero.org/users/12133404",
+            "type": "text/html"
+          }
+        }
+      },
+      "links": {
+        "self": {
+          "href": "http://localhost:23119/api/users/12133404/items/ARABU8ST",
+          "type": "application/json"
+        },
+        "alternate": {
+          "href": "https://www.zotero.org/users/12133404/items/ARABU8ST",
+          "type": "text/html"
+        },
+        "attachment": {
+          "href": "http://localhost:23119/api/users/12133404/items/HJNJ6KRU",
+          "type": "application/json",
+          "attachmentType": "application/pdf",
+          "attachmentSize": 3430537
+        }
+      },
+      "meta": {
+        "creatorSummary": "Zhou 等",
+        "parsedDate": "2026-06",
+        "numChildren": 1
+      },
+      "data": {
+        "key": "ARABU8ST",
+        "version": 1467,
+        "itemType": "journalArticle",
+        "title": "TENT: Connect Language Models With IoT Sensors for Zero-Shot Activity Recognition",
+        "abstractNote": "The rapid expansion of the Internet of Things (IoT) has introduced new challenges in Human Activity Recognition (HAR), particularly in dynamic environments where new and unforeseen activities emerge. Traditional HAR models, relying on predefined labels, struggle to adapt to these scenarios, highlighting the need for zero-shot learning (ZSL) approaches that can generalize beyond fixed training categories. Recent advances in large language models (LLMs) have demonstrated remarkable zero-shot capability in textual and visual domains. However, extending this ability to IoT sensors is substantially more challenging due to their heterogeneous modalities, diverse data structures, and limited semantic annotations. In this paper, we propose TENT (IoT-sEnsors-language alignmEnt pre-Training), a novel framework that constructs a unified sensor-language semantic space for zero-shot HAR. Instead of aligning each sensor individually to text, TENT jointly aligns multiple heterogeneous modalities with language, treating them as peers rather than anchors. This balanced multi-modal alignment allows sensors to mutually regularize one another while being grounded in linguistic semantics, transforming heterogeneity from a barrier into a strength. To further enrich the semantic space, TENT incorporates detailed activity descriptions and learnable prompts, enhancing adaptability to unseen activities. Extensive experiments across datasets and evaluation protocols demonstrate that TENT not only achieves robust recognition of both seen and unseen activities but also significantly outperforms existing vision–language and sensor-language baselines, surpassing them by over 20% on zero-shot HAR tasks. These results establish TENT as a new paradigm for generalizable IoT representation learning.",
+        "date": "2026-06",
+        "DOI": "10.1109/TMC.2025.3650710",
+        "citationKey": "zhouTENTConnectLanguage2026",
+        "url": "https://ieeexplore.ieee.org/document/11352387/",
+        "accessDate": "2026-09-12T08:55:43Z",
+        "shortTitle": "TENT",
+        "language": "en-US",
+        "libraryCatalog": "IEEE Xplore",
+        "volume": "25",
+        "pages": "8314-8326",
+        "publicationTitle": "IEEE Transactions on Mobile Computing",
+        "ISSN": "1558-0660",
+        "issue": "6",
+        "creators": [
+          {
+            "firstName": "Yunjiao",
+            "lastName": "Zhou",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Jianfei",
+            "lastName": "Yang",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Han",
+            "lastName": "Zou",
+            "creatorType": "author"
+          },
+          {
+            "firstName": "Lihua",
+            "lastName": "Xie",
+            "creatorType": "author"
+          }
+        ],
+        "tags": [
+          {
+            "tag": "/unread"
+          },
+          {
+            "tag": "human activity recognition",
+            "type": 1
+          },
+          {
+            "tag": "Human activity recognition",
+            "type": 1
+          },
+          {
+            "tag": "Internet of Things",
+            "type": 1
+          },
+          {
+            "tag": "IoT sensing",
+            "type": 1
+          },
+          {
+            "tag": "language model",
+            "type": 1
+          },
+          {
+            "tag": "Laser radar",
+            "type": 1
+          },
+          {
+            "tag": "Millimeter wave communication",
+            "type": 1
+          },
+          {
+            "tag": "multi-modal learning",
+            "type": 1
+          },
+          {
+            "tag": "Robot sensing systems",
+            "type": 1
+          },
+          {
+            "tag": "Semantics",
+            "type": 1
+          },
+          {
+            "tag": "Sensors",
+            "type": 1
+          },
+          {
+            "tag": "Training",
+            "type": 1
+          },
+          {
+            "tag": "Videos",
+            "type": 1
+          },
+          {
+            "tag": "Visualization",
+            "type": 1
+          },
+          {
+            "tag": "zero-shot classification",
+            "type": 1
+          }
+        ],
+        "collections": [
+          "YME7PLRJ"
+        ],
+        "relations": {},
+        "dateAdded": "2026-09-12T08:55:43Z",
+        "dateModified": "2026-10-15T02:59:45Z"
+      }
+    }
+  }
+]
