@@ -1,0 +1,1182 @@
+
+===== PDF PAGE 1 =====
+8314 IEEE TRANSACTIONS ON MOBILE COMPUTING, VOL. 25, NO. 6, JUNE 2026
+TENT: Connect Language Models With IoT Sensors
+for Zero-Shot Activity Recognition
+Y unjiao Zhou , Jianfei Y ang , Senior Member , IEEE, Han Zou , and Lihua Xie , Fellow, IEEE
+Abstract—The rapid expansion of the Internet of Things (IoT)
+has introduced new challenges in Human Activity Recognition
+(HAR), particularly in dynamic environments where new and
+unforeseen activities emerge. Traditional HAR models, relying on
+predeﬁned labels, struggle to adapt to these scenarios, highlight-
+ing the need for zero-shot learning (ZSL) approaches that can
+generalize beyond ﬁxed training categories. Recent advances in
+large language models (LLMs) have demonstrated remarkable
+zero-shot capability in textual and visual domains. However, ex-
+tending this ability to IoT sensors is substantially more challenging
+due to their heterogeneous modalities, diverse data structures, and
+limited semantic annotations. In this paper, we propose TENT
+(IoT-sEnsors-language alignmEnt pre-Training), a novel frame-
+work that constructs a uniﬁed sensor-language semantic space for
+zero-shot HAR. Instead of aligning each sensor individually to text,
+TENT jointly aligns multiple heterogeneous modalities with lan-
+guage, treating them as peers rather than anchors. This balanced
+multi-modal alignment allows sensors to mutually regularize one
+another while being grounded in linguistic semantics, transforming
+heterogeneity from a barrier into a strength. To further enrich the
+semantic space, TENT incorporates detailed activity descriptions
+and learnable prompts, enhancing adaptability to unseen activities.
+Extensive experiments across datasets and evaluation protocols
+demonstrate that TENT not only achieves robust recognition of
+both seen and unseen activities but also signiﬁcantly outperforms
+existing vision–language and sensor-language baselines, surpassing
+them by over 20% on zero-shot HAR tasks. These results establish
+TENT as a new paradigm for generalizable IoT representation
+learning.
+Index Terms —IoT sensing, multi-modal learning, human
+activity recognition, zero-shot classiﬁcation, language model.
+I. I NTRODUCTION
+T
+HE rapid expansion of the Internet of Things (IoT) has
+revolutionized numerous domains, including smart homes,
+autonomous robots, and healthcare systems [1], [2], [3], [4].
+Received 12 October 2024; revised 10 December 2025; accepted 18 December
+2025. Date of publication 13 January 2026; date of current version 7 May 2026.
+This work was supported in part by the Ministry of Education, Singapore, AcRF
+TIER 1 under Grant RG64/23, in part by the National Research Foundation of
+Singapore Medium-sized Centre for Advanced Robotics Technology Innovation,
+in part by MOE Singapore Tier 1 under Grant RG83/25, and Grant RS36/24,
+and in part by Start-up Grant from Nanyang Technological University. Recom-
+mended for acceptance by E. Ngai. (Corresponding author: Jianfei Yang.)
+Y unjiao Zhou, Han Zou, and Lihua Xie are with the School of Electri-
+cal and Electronics Engineering, Nanyang Technological University, Singa-
+pore 639798 (e-mail: yunjiao001@e.ntu.edu.sg; zouh0005@e.ntu.edu.sg; el-
+hxie@ntu.edu.sg).
+Jianfei Y ang is with the School of Mechanical and Aerospace Engineering and
+the School of Electrical and Electronics Engineering at Nanyang Technological
+University, Singapore 639798 (e-mail: jianfei.yang@ntu.edu.sg).
+Digital Object Identiﬁer 10.1109/TMC.2025.3650710
+A critical component of these applications is Human Activity
+Recognition (HAR), which enables IoT systems to understand
+and predict human activities, facilitating intelligent decision-
+making [5], [6], [7], [8]. However, existing HAR approaches are
+typically based on supervised learning models, which require
+extensive labeled data and can only recognize a ﬁxed set of
+predeﬁned activities[5], [9], [10]. This reliance on predeﬁned la-
+bels severely limits the adaptability of IoT systems, particularly
+in dynamic environments where new and unforeseen activities
+frequently occur, motivating the development of zero-shot learn-
+ing (ZSL) approaches that can generalize beyond ﬁxed training
+categories.
+Recent progress in large language models (LLMs), such
+as GPT-3 [11] and Alpaca [12], has demonstrated remark-
+able zero-shot capability in natural language understanding.
+Vision–language models like CLIP [13], [14] extend this prin-
+ciple to vision tasks by aligning images with text embed-
+dings, enabling semantic generalization. These advances suggest
+that language supervision could provide a pathway for zero-
+shot HAR. However, each IoT sensor captures activities from
+only a particular perspective—RGB emphasizes visual appear-
+ance, LiDAR focuses on geometry, and radar records dynamic
+motion. While informative, such partial observations remain
+insufﬁcient on their own, limiting the robustness and general-
+ization of sensor-speciﬁc models. Relying on a single modality
+not only narrows semantic coverage but also fails to capture
+the complementary nature of heterogeneous sensors. This high-
+lights the necessity of constructing a shared IoT sensor–
+language semantic space, where diverse modalities can be jointly
+aligned with language to achieve richer and more generalizable
+representations.
+Building such a uniﬁed semantic space presents several non-
+trivial challenges. First, heterogeneity: IoT sensors differ funda-
+mentally in their sensing principles and data structures. These
+signals are inherently incomparable, making it difﬁcult to deﬁne
+a common embedding space without losing modality-speciﬁc
+information. Second, semantic scarcity: unlike vision–language
+research that beneﬁts from large-scale image–text corpora, IoT
+datasets contain far fewer annotated sensor–text pairs. This
+limits semantic supervision, leaving models prone to overﬁtting
+and weak in generalizing to unseen activities. Third, alignment
+imbalance: existing approaches typically extend language align-
+ment in a single-modality or pairwise fashion (e.g., anchoring
+one sensor to text). Such asymmetric designs fail to exploit the
+complementary nature of multiple sensors and reduce robustness
+when some modalities are absent. Together, these challenges
+1536-1233 © 2026 IEEE. All rights reserved, including rights for text and data mining, and training of artiﬁcial intelligence and similar technologi es.
+Personal use is permitted, but republication/redistribution requires IEEE permission. See https://www.ieee.org/publications/rights/index. html for more information.
+Authorized licensed use limited to: SUN YAT-SEN UNIVERSITY. Downloaded on September 12,2026 at 08:55:44 UTC from IEEE Xplore.  Restrictions apply. 
+
+===== PDF PAGE 2 =====
+ZHOU et al.: TENT: CONNECT LANGUAGE MODELS WITH IOT SENSORS FOR ZERO-SHOT ACTIVITY RECOGNITION 8315
+Fig. 1. TENT utilizes linguistic supervision to generate multi-modal IoT
+pre-train models, facilitating the zero-shot applications in various IoT sensing
+scenarios. The IoT encoders are pretrained with abundant pairs of IoT signals
+and activity categories, integrating multi-modal information into each uni-modal
+encoder. These encoders can attend to various IoT sensing tasks separately, even
+with unseen categories, addressing the limitation of a single modality.
+illustrate why current strategies fall short and why IoT HAR
+still lacks a truly generalizable solution.
+∗∗∗Motivated by these limitations, we argue that the cen-
+tral obstacle for IoT HAR is not simply aligning sensors with
+language individually, but rather constructing a uniﬁed sensor–
+language semantic space. Such a space enables heterogeneous
+sensors to be jointly embedded with the same text representa-
+tion, creating deep mutual information exchanges that preserve
+modality-speciﬁc strengths while allowing them to complement
+one another. Addressing heterogeneity therefore requires a joint
+representation that bridges the gaps among diverse modalities
+and language, ensuring that each modality becomes more robust
+by learning from the others. Tackling semantic scarcity calls
+for enriching the textual side of this shared space, so that it
+provides ample and adaptive semantic signals despite limited
+sensor–text pairs. Finally, resolving alignment imbalance de-
+mands a design where all modalities contribute fairly within
+the joint space, preventing stronger sensors from dominating
+weaker ones and enhancing robustness in scenarios with partial
+modality availability. This perspective reframes IoT HAR from
+incremental pairwise alignment into a new paradigm: building
+a shared semantic space that transforms heterogeneity, scarcity,
+and imbalance into opportunities for generalization.
+To this end, we propose TENT (IoT-sEnsors-language align-
+mEnt pre-Training), a framework explicitly designed to con-
+struct such a uniﬁed semantic space, as shown in Fig. 1. TENT
+jointly aligns multiple heterogeneous modalities—RGB, Li-
+DAR, and radar—with language embeddings through a balanced
+multi-modal alignment strategy. It enriches semantic supervi-
+sion by introducing structured activity descriptions and learnable
+soft prompts, providing both explicit domain knowledge and
+adaptive guidance. Furthermore, it incorporates an adaptive gra-
+dient balancing mechanism to stabilize optimization and prevent
+dominant modalities from overwhelming weaker ones. Exten-
+sive experiments across multiple datasets and evaluation proto-
+cols demonstrate that TENT signiﬁcantly outperforms existing
+vision–language and sensor–language baselines, establishing a
+new paradigm for robust and generalizable IoT HAR.
+The contributions of this work are summarized as follows:
+r We explore sensor-language learning speciﬁcally for IoT
+scenarios, jointly aligning heterogeneous sensors (RGB,
+LiDAR, mmWave) with language under a balanced multi-
+way alignment framework.
+r We propose a novel multi-modal alignment framework,
+TENT, which simultaneously aligns multiple sensors
+(RGB, LiDAR, mmWave) with text embeddings, over-
+coming the generalization and robustness issues found in
+traditional single-modality alignment methods.
+r Extensive experiments demonstrate that TENT possesses
+exceptional capabilities in understanding known activi-
+ties and generalizing unknown ones, achieving remarkable
+zero-shot performance for HAR.
+II. R
+ELA TEDWORK
+A. Cross-Modal Language Pre-Training Model
+Recent advancements in language models [11], [12] have
+signiﬁcantly impacted various domains by enhancing natural
+language understanding and reasoning capabilities. The con-
+nection of language models to images, such as CLIP [13] and
+ALIGN [15], has proven that the supervision of language ex-
+hibits powerful beneﬁts to comprehend and interact with visual
+representations, enabling open-vocabulary classiﬁcation [16],
+[17], image-text retrieval[18], [19] and so on. CLIP (Contrastive
+Language-Image Pre-training) aligns images and textual de-
+scriptions by jointly training a model on a large-scale dataset of
+image-text pairs, allowing the model to connect visual features
+with their corresponding semantic meanings in an open-ended
+vocabulary. This approach has signiﬁcantly improved the ability
+to perform zero-shot classiﬁcation and retrieval tasks across
+diverse datasets. Building upon the foundation of large-scale pre-
+trained language models, several recent research fuses language
+with various visual-related modalities to extend the applicability
+of language knowledge to a broader spectrum of tasks. For
+instance, certain works [20], [21], [22] have aligned semantic
+embeddings with spatial-temporal visual features, enabling tasks
+like video retrieval and classiﬁcation through the utilization
+of text. Simultaneously, other research [23], [24] has extended
+language models into 3D world. They achieve this by mapping
+3D point clouds into multi-view 2D image features, indirectly
+aligning them with the help of image-text pre-training guidance.
+Additionally, IMAGEBIND [25] harnesses images as an inter-
+mediary modality, enabling alignment between text and a multi-
+tude of multi-modal visual-related modalities, including audio,
+depth, thermal, and Egocentric Videos. This opens avenues for
+cross-modal retrieval and reasoning across multiple modalities.
+However, a critical limitation of current methods lies in
+their reliance on aligning single sensor modalities, such as
+images, with text, which can result in suboptimal perfor-
+mance for tasks requiring more comprehensive IoT perception.
+Authorized licensed use limited to: SUN YAT-SEN UNIVERSITY. Downloaded on September 12,2026 at 08:55:44 UTC from IEEE Xplore.  Restrictions apply. 
+
+===== PDF PAGE 3 =====
+8316 IEEE TRANSACTIONS ON MOBILE COMPUTING, VOL. 25, NO. 6, JUNE 2026
+Approaches like CLIP2Scene [26] align point clouds with lan-
+guage models, focusing on 3D data for scene understanding,
+while IMU2CLIP [27] maps IMU sensor data to semantic
+embeddings for human activity recognition. These methods,
+while effective for speciﬁc modalities, often struggle to extract
+rich semantic information necessary for accurate text alignment
+across diverse contexts. In contrast, TENT takes a more holistic
+approach by aligning multiple sensor modalities—such as video,
+LiDAR, and mmWave radar—with language, capturing a more
+comprehensive representation of the environment. This multi-
+modal alignment allows for deeper semantic understanding and
+mitigates the limitations of single-modality approaches, leading
+to improved performance in IoT applications.
+B. Zero-Shot Human Activity Recognition
+Zero-shot HAR [28] is a crucial area in IoT applications.
+While existing studies [29], [30], [31], [32] have achieved
+precise activity estimation in known categories, traditional su-
+pervised classiﬁcation methods have limitations when dealing
+with unseen activity classes, hindering their broader application
+in the real world. To enhance zero-shot capabilities, current
+efforts [33], [34], [35], [36] mainly adopt semantic space-based
+approaches by introducing category information for the knowl-
+edge transfer to unseen classiﬁcation. [33] ﬁrstly tackles the
+zero-shot problem with manual-deﬁned attributes, which pro-
+vides high-level characters to transfer the knowledge from seen
+to unseen classes. Nonetheless, it heavily relies on subjective
+human judgment and can involve signiﬁcant labor to identify
+suitable attributes. Recently, many works [35], [37], [38] lever-
+age word embeddings of category names to provide supple-
+mentary information. For instance, [35] employs adversarial
+mechanisms to determine whether features belong to unseen
+classes, enabling concise and effective zero-shot classiﬁcation
+without requiring extensive manual processing. However, the
+brief activity category may offer vague and misleading guid-
+ance, posing a signiﬁcant challenge for ﬁne-grained and highly
+variable activities.
+More recently, large language models (LLMs) have been
+explored for HAR in a zero-shot manner, such as HARGPT[39],
+IoTLLM [40], MHealth [41], and SensorLLM [42]. These
+methods highlight the potential of using pre-trained language
+reasoning for activity recognition; however, they often struggle
+with raw and heterogeneous IoT signals (e.g., radar or LiDAR)
+that lack explicit semantic labels. Our work differs by explic-
+itly learning modality-speciﬁc encoders aligned with language,
+enabling more faithful grounding of complex IoT sensor data.
+III. M
+ETHOD
+Existing multi-modal alignment methods typically align a
+single modality with text [13], [14], [27]. However, the limited
+information from any single modality makes it challenging to
+effectively align with the semantically rich text representations.
+To overcome this limitation, aligning text with multiple IoT
+sensor modalities simultaneously is necessary, as each sensor
+captures different aspects of the environment, providing a more
+comprehensive view of the IoT scene. By jointly aligning text
+with multiple modalities, we can create a shared IoT-language
+space that better captures both semantic information and repre-
+sentative features from IoT sensors, signiﬁcantly enhancing the
+model’s generalization ability for IoT sensing tasks.
+Speciﬁcally, TENT introduces a novel multi-sensor pre-
+training pipeline that leverages linguistic supervision for HAR.
+As shown in Fig. 2, TENT is structured into three funda-
+mental components: sensor embedding extraction, language
+embedding extraction, and modality mutual alignment. Sensor
+embedding extraction captures distinctive features from each
+modality, while language embedding extraction generates adap-
+tive prompts reﬂecting speciﬁc activity information for each
+category. Then modality mutual alignment serves as a bridge to
+connect sensor and language representations in a shared space,
+realizing cross-modal knowledge transferring. In the training
+phase, a joint training approach aligns video, LiDAR, and
+mmWave sensor modalities with text through contrastive loss to
+gain pre-train encoders for each sensor. During testing, inference
+for unseen categories can be conducted independently using
+the encoder speciﬁc to each modality, avoiding the necessity
+of acquiring all the data modalities. Such pre-training strategy
+integrates useful information from different aspects of sensors
+to each single modality, playing an important role in various
+IoT application scenarios with only one sensor modality. In the
+subsequent sections, we will present detailed descriptions of
+each component.
+A. Sensor Embeddings Extraction
+Given an IoT activity recognition dataset consisting of mul-
+tiple signal streams of IoT sensors, we divide it into seen set
+(D) withk
+s training classes and unseen set ( ˆD)f r o mku disjoint
+label classes. It is important to note that these two sets have no
+overlapping categories, indicated by the constraint D∩ ˆD = ∅.
+This separation represents a zero-shot learning scenario, where
+the objective is to recognize activities not seen during the training
+phase.
+For the seen set ( D), the data input is structured as tuples
+of all the sensor modalities and their corresponding activity
+categories I
+t
+i over a period of time series S, including video
+Iv
+i ∈R3×224×224×S ,L i D A RIl
+i ∈R3×Nl×S and mmWave radar
+Ir
+i ∈R5×Nr×S , denoted as Ii =( Iv
+i ,Il
+i,Ir
+i ,It
+i ), where Nl and
+Nr represent the variable number of point clouds in LiDAR and
+mmWave radar. While the unseen set ( ˆD) contains a ﬂexible
+number of the available sensor modalities to represent various
+application scenarios. Thus the input of the unseen set can be
+written as ˆI
+i =( ˆIm
+i ),m ∈{v,l,r }, where m is the dynamic
+subset of all the sensors. TENT aims to predict the correct
+activity categories based on ˆI
+i from the unseen set.
+Due to the distinct data structures and characteristics of each
+modality, a single encoder for all modalities typically results in
+suboptimal performance, as it cannot fully capture the unique
+information provided by each sensor. To address this limitation,
+sensor embedding extraction module is designed with separate
+encoder for each modality, ensuring that the speciﬁc character-
+istics of each sensor are fully leveraged. These encoders map
+different sensor inputs to the common-sized embeddings E
+m
+i ∈
+Authorized licensed use limited to: SUN YAT-SEN UNIVERSITY. Downloaded on September 12,2026 at 08:55:44 UTC from IEEE Xplore.  Restrictions apply. 
+
+===== PDF PAGE 4 =====
+ZHOU et al.: TENT: CONNECT LANGUAGE MODELS WITH IOT SENSORS FOR ZERO-SHOT ACTIVITY RECOGNITION 8317
+Fig. 2. Overview of IoT-sEnsors-language alignmEnt pre-Training (TENT), which consists of three modules of sensor embedding extraction, language embedding
+extraction and Modality mutual alignment. Distinct feature extractors are tailored for different sensors, while text, tokenized customarily via c omplementary
+description and learnable prompt, is extracted by a frozen encoder and a mapping layer. During the training stage, TENT aligns the embeddings into IoT -language
+space and calculates the similarity scores between embedding of three sensors and text embedding, and maximizes the similarity scores for the ground -truth class.
+At test time TENT can make zero-shot predictions for any sensor modality based on the highest similarity scores.
+R768,m ∈{v,l,r }, effectively extracting modality-speciﬁc ac-
+tivity information. To accomplish this, we leverage established
+frameworks for each modality as the backbone for our sensor en-
+coders (F). Speciﬁcally, we employ TimesFormer[43] for video
+data, harnessing its attention mechanisms to efﬁciently capture
+spatio-temporal patterns of videos. Meanwhile, for LiDAR and
+mmWave radar data, which present unique characteristics in the
+form of point clouds, Point Transformer[44] is adopted to model
+the complex spatial dependencies within 3D data by point-wise
+interaction between neighbors via self-attention mechanisms.
+It has strong contextual understanding, demonstrating state-of-
+the-art performance in various point cloud recognition tasks.
+Thus the process of sensor embedding extraction can be ex-
+pressed as:
+E
+m
+i = Fm (Im
+i ),m ∈{v,l,r }. (1)
+The sensor embedding extraction captures the representative
+features of the IoT sensors, which contain descriptive temporal
+and spatial information based on different sensor perspectives.
+It forms a crucial foundation for the subsequent cross-modal
+alignment, enabling robust and accurate activity recognition
+across diverse IoT modalities.
+B. Language Embedding Extraction
+In traditional HAR methods, models typically rely on ﬁxed
+text labels for activity categories, limiting their ability to
+generalize to unseen classes. To overcome this limitation, TENT
+introduces a ﬂexible language embedding extraction module
+to generate semantically meaningful and robust text embed-
+dings for both seen and unseen classes, aiming to reﬂect the
+spatial distribution of activity categories based on the seman-
+tic distance. By incorporating both activity descriptions and
+learnable prompts, TENT dynamically adjusts its textual rep-
+resentations, ensuring robust performance in zero-shot learning
+scenarios.
+We leverage the pre-trained text encoder ( F
+t) sourced from
+CLIP [13] as our backbone, beneﬁting from its extensive natural
+language understanding capabilities. Pre-training on large-scale
+textual data allows it to capture diverse semantic information,
+making it well-suited for IoT tasks. However, due to the rel-
+atively sparse and limited textual information in IoT datasets,
+relying solely on ﬁxed category names can result in overﬁtting to
+the seen categories. To address this, TENT augments the textual
+input by introducing detailed activity descriptions for each class,
+enriching the semantic context for each activity. Speciﬁcally,
+our dataset ( ˜C
+k = C ∪ ˆC,k ∈{1, 2,...,k s +ku}) includes ks
+activity categories used for training ( Ca,a ∈{1, 2,...,k s}),
+with an additional ku unseen categories introduced for zero-
+shot testing ( ˆCb,b ∈{1, 2,...,k u}). TENT introduces descrip-
+tions ( ˜Dk = D ∪ ˆD,k ∈{1, 2,...,k s +ku}) for each activity
+category to provide supplementary information, enriching the
+encoder’s semantic understanding of activity categories. For
+instance, “Bowing” is described as “an activity of a person
+Authorized licensed use limited to: SUN YAT-SEN UNIVERSITY. Downloaded on September 12,2026 at 08:55:44 UTC from IEEE Xplore.  Restrictions apply. 
+
+===== PDF PAGE 5 =====
+8318 IEEE TRANSACTIONS ON MOBILE COMPUTING, VOL. 25, NO. 6, JUNE 2026
+Fig. 3. The visualization of three activities in MM-Fi. Two limb extension
+actions are similar and waving left hand is quite different, which is reﬂected by
+the latent space in Fig. 4.
+bending forward at the waist”. These descriptions offer detailed
+explanations of the speciﬁc body movements involved in each
+activity, providing a more reliable basis for constructing the
+embedding spatial distribution of activity categories. The names
+together with descriptions of each class are fed into a tokenizer
+to generate the text token t
+a for further extraction:
+ta = ⊕(φ(Ca),φ(Da)), (2)
+where φrepresents the tokenizer to convert text into numeri-
+cal representations for computational processing, and ⊕is the
+concatenation operation.
+However, the hard combination between the categories and
+descriptions may lead to an overﬁtting issue towards the seen
+set, decreasing the zero-shot performance on the unseen set.
+To further improve generalization to unseen categories, TENT
+incorporates learnable prompts inspired by CoOp [45], which is
+a Context Optimization (CoOp) approach that enhances vision-
+language models by replacing ﬁxed, manually-designed text
+prompts with learnable prompts. In TENT, this allows the model
+to dynamically generate prompts that beneﬁt the understanding
+of textual information in a ﬂexible manner. In TENT,n learnable
+prompts are placed both before and after the text tokent
+a to adapt
+to the speciﬁc context of the data, ensuring that the model can ef-
+fectively leverage textual cues during activity recognition tasks.
+The token of each category Ta is gained via the concatenation
+of learnable prompt pn and text token ta:
+Ta = ⊕(p1,,,p n,ta,pn+1,,,p 2n), (3)
+wherepn is then-th learnable prompt in the tokens, and n is set
+to be 16 in our experiments.
+Finally, to extract the representative text embeddings, the
+tokens are ﬁrstly extracted by the ﬁxed text encoder (Ft), lever-
+aging its capability to handle vast amounts of natural language
+and generate semantic embeddings. However, since the objective
+of TENT is to align the multiple IoT sensors to language model
+simultaneously, the frozen text embeddings limits the ability to
+bridge relationships between different sensors, leading to iso-
+lated alignment for each modality. To address this, we introduce
+a mapping layer (G) to ﬁne-tune the text embeddings, effectively
+closing the semantic gap and aligning them with the IoT sensor
+space. This step is crucial as it enables joint training across
+multiple modalities, ensuring that the textual representations
+capture the relevant information necessary for accurate cross-
+modal alignment. Therefore, the formula of language embedding
+extraction is denoted as:
+E
+t
+a = G (Ft(Ta)). (4)
+Language embedding extraction harnesses the text processing
+capabilities of large language models to effectively generate em-
+beddings from textual activity categories. This process exhibits
+strong inference efﬁcacy, even for unseen categories, enabling
+robust reasoning. It can effectively map the unseen classes into
+the semantic space shared with seen ones based on semantic
+similarity, greatly enhancing the model’s ability to comprehend
+activities accurately within IoT sensing applications.
+C. Modality Mutual Alignment
+As mentioned earlier, unlike traditional methods that align a
+single modality with text, TENT leverages the complementary
+characteristics of multiple IoT sensor modalities, jointly align-
+ing video, LiDAR, and mmWave radar with text to construct
+a shared semantic space for more robust and accurate cross-
+modal inference. This joint training approach enables TENT
+to continue making accurate predictions even if one or more
+sensor modalities are missing. This is particularly important in
+IoT applications, where not all sensor data may be available
+at all times. The joint alignment ensures that the model can
+utilize the remaining modalities to infer the correct activity,
+improving its adaptability in real-world scenarios. However,
+the distinct structures of each modality present signiﬁcant chal-
+lenges when aligning multiple modalities simultaneously with
+the same text embeddings. These challenges stem not only from
+differences between IoT sensors and text, but also from struc-
+tural variations among the IoT sensor modalities themselves. To
+overcome this, our modality mutual alignment consists of two
+key components: Sensor-language alignment and Multi-sensor
+mutual alignment. Together, these components ensure deep,
+Authorized licensed use limited to: SUN YAT-SEN UNIVERSITY. Downloaded on September 12,2026 at 08:55:44 UTC from IEEE Xplore.  Restrictions apply. 
+
+===== PDF PAGE 6 =====
+ZHOU et al.: TENT: CONNECT LANGUAGE MODELS WITH IOT SENSORS FOR ZERO-SHOT ACTIVITY RECOGNITION 8319
+comprehensive alignment between IoT sensors and the lan-
+guage model, enabling more robust cross-modal understanding
+and improving the generalization of the model across diverse
+sensing tasks.
+Sensor-Language Alignment: After obtaining feature embed-
+dings of both sensor modalities and language, we perform
+sensor-language alignment for each sensor-text modality pair
+respectively. Such an optimization process follows a contrastive
+strategy, wherein the objective is to encourage sensor embed-
+dings to closely align with their respective text embeddings
+for the same activity class while maintaining separation from
+unrelated classes. In consequence, the text embedding will be
+mapped into the IoT sensor domain, comprehensively captur-
+ing the distinctive characteristics of all sensor modalities. As
+different IoT embeddings are aligned to the same text, all the
+modalities will be linked together, contributing to a uniﬁed
+and semantic IoT feature space. To achieve these goals, we
+calculate similarity scores between text embeddings and three
+sensor modalities. This is targeted to maximize the similarity
+between the embeddings from the same activity category while
+minimizing the similarity between embeddings from different
+categories. The process is realized via infoNCE [46] lossesL
+mt
+for each sensor modality:
+Lmt = −log exp (Em
+i ·{Et
+a}+/τ)∑
+Eta∈{{Eta}+,{Eta}−} exp (Em
+i ·Eta/τ), (5)
+where m ∈(v,l,r ), τrefers to a scalar temperature, exp()
+is the exponential function, and {Et
+a}+,{Et
+a}−} denote the
+positive and negative text embeddings overlapping with sensor
+embeddings Em
+i respectively. The term exp(Em
+i ·{Et
+a/}+τ)
+measures the similarity between the embedding of a speciﬁc
+sensor modality and the corresponding text embedding, while
+the denominator considers similarities with all the categories.
+By minimizing this loss, we ensure that the model assigns high
+similarity scores to the correct category pairs.
+Multi-Sensor Mutual Alignment: While IoT modalities cap-
+ture the same human activity from different perspectives with
+different signal structures, the feature embeddings of each
+modality are supposed to converge into a consistent distribution.
+This consistency is critical for ensuring the robustness and rep-
+resentational capacity of the shared feature space. Although the
+dynamic text mapping layer links multiple modalities together,
+the inherent differences between modalities make it difﬁcult
+to guarantee deep alignment across all of them. To overcome
+this, TENT introduces a multi-sensor mutual alignment strategy,
+which enhances the depth and comprehensiveness of the align-
+ment. By aligning the sensors directly with each other, the model
+can integrate shared information across modalities, improving
+robustness and ensuring that each modality contributes to a
+uniﬁed, more robust feature space. Technically, for each batch,
+we obtain embeddings from various modalities for random
+activity categories, which together form a distribution in the
+latent space for each modality. This distribution reﬂects how
+each sensor represents the different categories in the HAR task
+and allows us to measure the similarity between them. To bring
+these distributions closer together, we use the commonly applied
+Maximum Mean Discrepancy (MMD) [47] as a metric, which
+measures the distance between two distributions by comparing
+their mean embeddings in a Reproducing Kernel Hilbert Space
+(RKHS). This helps align the modalities more effectively in the
+shared latent space. Mathematically, mutual alignment loss is
+calculated as:
+L
+mm′
+=
+⏐⏐⏐⏐
+⏐
+⏐
+⏐⏐⏐⏐
+⏐
+⏐
+1
+B
+B∑
+i=1
+φ(Em
+i )− 1
+B
+B∑
+j=1
+φ
+(
+Em′
+j
+)
+⏐⏐⏐⏐
+⏐
+⏐
+⏐⏐⏐⏐
+⏐
+⏐
+2
+H
+, (6)
+where m,m′ ∈(v,l,r ),m ̸= m′ represent any two IoT sen-
+sor modalities, B denotes the number of samples within a
+batch, and φ(·) maps data points from the input space to a
+reproducing kernel Hilbert space (RKHS). Minimizing this
+loss for any pair of IoT modalities draws their embedding
+distributions closer together, enabling the embeddings to cap-
+ture shared human motion information across different modal-
+ities. This mutual alignment allows each modality to incor-
+porate insights from the others, so even a single modality
+can represent more comprehensive activity information, sig-
+niﬁcantly enhancing the representational power of the IoT
+embeddings.
+Balanced Optimization across Modalities:The training objec-
+tive of TENT involves integrating the sensor-language alignment
+loss and multi-modal mutual alignment loss simultaneously:
+L = αL
+vt +βLlt +γLrt +δ
+(
+Lvl +Lrv +Lrl )
+, (7)
+where α, β, γand δare the hyper-parameters that assign
+different weights for optimization. While it integrates sensor-
+language and multi-sensor alignment losses, assigning ﬁxed
+weights (α,β,γ,δ) inevitably introduces imbalance during op-
+timization. Different modalities exhibit diverse signal densities,
+noise levels, and convergence dynamics, which lead to gradient
+magnitudes that vary by orders of magnitude. If static weights
+are used, dominant modalities (e.g., video) may overwhelm
+weaker ones (e.g., radar), causing suboptimal representations
+in the shared IoT–language space.
+To address this issue, we incorporate an adaptive gradient
+balancing strategy that dynamically adjusts the loss weights
+according to the training signals. Speciﬁcally, following the
+principle of GradNorm [48], we compute the relative gradient
+norm of each modality-speciﬁc loss with respect to the shared
+parameters and normalize them against a target training rate.
+The weight of each loss is then updated to equalize effective
+gradient contributions across modalities:
+w
+(t+1)
+m = w(t)
+m ·
+(gm
+¯g
+)η
+, (8)
+wheregm denotes the gradient norm of modalitym, ¯g is the mean
+gradient norm across modalities, and ηcontrols the adaptation
+rate.
+This dynamic reweighting ensures that all modalities con-
+tribute comparably to optimization, preventing stronger signals
+from dominating and enabling weaker modalities to still acquire
+robust representations. Crucially, this mechanism is not a generic
+balancing trick but is tailored for heterogeneous IoT spaces:
+unlike vision-language tasks where modalities are relatively
+Authorized licensed use limited to: SUN YAT-SEN UNIVERSITY. Downloaded on September 12,2026 at 08:55:44 UTC from IEEE Xplore.  Restrictions apply. 
+
+===== PDF PAGE 7 =====
+8320 IEEE TRANSACTIONS ON MOBILE COMPUTING, VOL. 25, NO. 6, JUNE 2026
+TABLE I
+TOP 1A CCURACY COMPARISON FOR ZERO-SHOT PERFORMANCE ON MM-FI DATA S E T.M ODALITY AVG CALCULA TES THE MEAN AND ST ANDARDDEVIA TION OF
+THE ACCURACY ACROSS 3M ODALITIES.
+homogeneous, IoT sensors differ fundamentally in scale (e.g.,
+pixels vs. point clouds vs. RF signals). Adaptive gradient bal-
+ancing allows TENT to maintain equilibrium in such heteroge-
+neous environments, thereby reinforcing the central principle of
+multi-modal co-regularization.
+In summary, sensor-language alignment effectively bridges
+the gaps between sensor data and linguistic semantics through
+joint training, facilitating the model’s cross-modal comprehen-
+sion of activity recognition. It drives the modality information
+to exchange with each other, integrating the multi-modal and
+linguistic perspective into each single sensor encoder. Therefore,
+when a single modality encoder is used for inferring unseen
+activity categories, it can leverage the perspectives from all
+sensor modalities for comprehensive reasoning, thus achieving
+a more robust zero-shot performance.
+D. Zero-Shot Human Activity Recognition
+Building on the robust multi-modal pre-training model
+through joint training, TENT’s primary goal is to produce
+general encoders for each sensor modality which can predict
+the correct results for unseen activity categories. Unlike con-
+ventional methods that usually require extensive retraining or
+demand labeled data for new activity classes, TENT tackles
+these tasks without further training process, contributing to great
+convenience and widespread application of IoT sensing.
+Authorized licensed use limited to: SUN YAT-SEN UNIVERSITY. Downloaded on September 12,2026 at 08:55:44 UTC from IEEE Xplore.  Restrictions apply. 
+
+===== PDF PAGE 8 =====
+ZHOU et al.: TENT: CONNECT LANGUAGE MODELS WITH IOT SENSORS FOR ZERO-SHOT ACTIVITY RECOGNITION 8321
+TABLE II
+TOP 1A CCURACY COMPARISON FOR ZERO-SHOT PERFORMANCE ON MM-FI DA TASET ONDIFFERENT UNSET
+During testing, it is likely that not all the sensor modalities
+are accessible. Taking an unseen class of LiDAR signal ( ˆIl
+i )f o r
+example, all the parameters in the test are ﬁxed and adopted
+with the pre-training modal. TENT ﬁrst exacts robust LiDAR
+embedding ( ˆEl
+i ) via the pretrained LiDAR encoder (Fl), which
+is integrated with multi-modal information from the other two
+sensors with the help of the alignment to IoT sensor semantic
+space:
+ˆEl
+i = Fl
+(
+ˆIl
+i
+)
+. (9)
+As for language embedding extraction, we feed both seen and
+unseen classes into the encoder, aiming to achieve powerful
+activity recognition on both seen and unseen categories. The
+text embedding in the zero-shot stage is generated by:
+ˆtk = ⊕
+(
+φ
+(
+˜Ck
+)
+,φ
+(
+˜Dk
+))
+, (10)
+ˆTk = ⊕
+(
+p1,,,p n, ˆtk,pn+1,,,p 2n
+)
+, (11)
+ˆEt
+k = G
+(
+Ft
+(
+ˆTk
+))
+. (12)
+Finally, through similarity calculation between LiDAR em-
+bedding ˆEl
+i and text embeddings of all the categories ˆEt
+k, TENT
+makes the activity prediction ˆy based on the highest similarity
+score among the k activity categories.
+ˆy =a r g m a x
+k
+(
+ˆEl
+i · ˆEt
+k
+)
+. (13)
+In a nutshell, these simple procedures ensure TENT can be
+applied in a wide range of uni-modal and multi-modal scenarios,
+where each sensor encoder predicts accurate activities from the
+uniﬁed multi-modal feature space, thereby promoting the further
+adoption and development of IoT sensing.
+IV . EXPERIMENT
+A. Setup
+Dataset: To enable multi-sensor alignment, we require
+datasets with synchronized IoT signals across heterogeneous
+modalities. We primarily adopt the MM-Fi dataset [49], which
+provides RGB, LiDAR, and mmWave radar recordings of 27
+daily or rehabilitation activities performed by 40 subjects under
+Authorized licensed use limited to: SUN YAT-SEN UNIVERSITY. Downloaded on September 12,2026 at 08:55:44 UTC from IEEE Xplore.  Restrictions apply. 
+
+===== PDF PAGE 9 =====
+8322 IEEE TRANSACTIONS ON MOBILE COMPUTING, VOL. 25, NO. 6, JUNE 2026
+TABLE III
+LEA VE-ONE-OUT ZERO-SHOT EVA L U AT I O N O NMM-FI DATA S E T
+four environments, yielding 320 k synchronized frames. Fol-
+lowing prior work, we aggregate 8 consecutive frames as one
+sequence, resulting in 8640 samples per modality. To further
+examine the generalizability of TENT beyond a single bench-
+mark, we also evaluate on the mRI dataset[50], which contains a
+complementary set of human activities collected under different
+sensing conﬁgurations. Together, these two datasets allow us
+to assess both within-domain performance and cross-dataset
+robustness in heterogeneous IoT settings.
+Zero-Shot Evaluation Protocols: To rigorously assess gener-
+alization, we employ three distinct protocols. First, theStandard
+Split strictly excludes ﬁve classes from the training set: Left
+twist (Z01), Both limb extension (Z02), Right side lunge (Z03),
+Waving left hand (Z04), and Right side throwing (Z05). This
+selection aligns with the core principle of zero-shot learning: en-
+suring unknown categories differ from known ones but share cer-
+tain similarities (e.g., rotational mechanics or limb symmetries).
+Second, to mitigate partition bias, we introduce Alternative
+Splits (S01 & S02), which are constructed following similar se-
+mantic principles to verify stability under diverse conﬁgurations.
+Speciﬁcally, S01 excludes [Right twist, Left side lunge, Waving
+right hand, Left side throwing, Kicking right side], while S02
+comprises [Right limb extension, Pick up things, Left kicking,
+right-front lunge, left body extension]. Finally, an exhaustive
+Leave-One-Out (LOO) protocol is implemented, where each
+activity is sequentially held out as the sole unseen category,
+ensuring that the performance gains are not artifacts of speciﬁc
+data partitions.
+Experimental details: In the experimental setup, each image
+frame is resized to a standard 224x224 pixel size to meet the input
+requirements of TimesFormer. To manage varying numbers of
+point clouds in LiDAR and radar clips, we balanced the number
+of point clouds within each batch based on the maximum point
+cloud count, ensuring a consistent data structure. Additionally,
+the loss weights for video, LiDAR, and radar are set at 0.4, 1.3,
+and 1.3, respectively, and the mutual alignment weight is 0.1.
+Our experiments were conducted using the PyTorch frame-
+work, with optimization performed through the Stochastic Gra-
+dient Descent with Momentum (SGDM) algorithm. Key hyper-
+parameters include a batch size of 10, a learning rate of 0.001, a
+momentum value of 0.9, and a weight decay of 0.0005. The
+training process spanned 50 epochs, and we implemented a
+step-wise learning rate schedule with reductions occurring at
+the 20th, 30th, and 40th epochs.
+B. Overall Performance
+To ﬁrst establish a baseline, we evaluate each modality’s
+backbone (denoted asV anilla) trained with conventional one-hot
+classiﬁcation. As shown in Table I, these models achieve high
+accuracy on seen activities but completely fail on unseen ones,
+highlighting the necessity of language supervision for zero-shot
+generalization.
+We then compare TENT against a wide spectrum of state-
+of-the-art approaches, including classical zero-shot learning
+methods, vision–language models adapted from the video do-
+main (marked with ∗), and recent LLM-driven baselines such
+as HARGPT [39], IoTLLM [40], MHealth [41], and Sensor-
+LLM [42]. As reported in TableI, only language-related methods
+are capable of recognizing unseen categories, yet LLM-based
+approaches remain limited since raw IoT signals (e.g., radar,
+LiDAR) lack explicit semantic annotations. In contrast, TENT
+consistently achieves the highest zero-shot accuracy across all
+modalities, surpassing prior methods by over 20% on aver-
+age. This demonstrates the effectiveness of jointly grounding
+heterogeneous IoT signals in a shared IoT–language semantic
+space.
+To further substantiate the robustness of our framework,
+we extend the evaluation beyond the standard split to include
+randomized alternative partitions (S01, S02) and an exhaustive
+Leave-One-Out (LOO) protocol. As evidenced in Table II and
+Table III, TENT consistently outperforms all baselines across
+these diverse conﬁgurations, conﬁrming that its efﬁcacy is not
+an artifact of speciﬁc data selection.
+A granular analysis of the LOO results (Table III) further
+unveils the underlying challenges in zero-shot HAR. We observe
+that performance drops are most pronounced for activities that
+lack semantically or kinematically similar counterparts in the
+training set, such as Mark time and Squat. For these “iso-
+lated” classes, the signiﬁcant semantic divergence from seen
+categories complicates the mapping of sensor distributions to
+text embeddings, posing a substantial challenge for zero-shot
+alignment. Conversely, activities sharing structural symmetries
+or kinematic afﬁnities with seen classes, such as Waving left
+hand versus Waving right hand, achieve superior recognition
+accuracy. This disparity highlights that while TENT effectively
+bridges the modality gap, the zero-shot inference is intrinsically
+modulated by the semantic proximity between seen and unseen
+motion manifolds. Finally, to verify cross-dataset generalization,
+Authorized licensed use limited to: SUN YAT-SEN UNIVERSITY. Downloaded on September 12,2026 at 08:55:44 UTC from IEEE Xplore.  Restrictions apply. 
+
+===== PDF PAGE 10 =====
+ZHOU et al.: TENT: CONNECT LANGUAGE MODELS WITH IOT SENSORS FOR ZERO-SHOT ACTIVITY RECOGNITION 8323
+TABLE IV
+TOP-1 ACCURACY ON MRI (12 CLASSES). WE REPORT SEEN-SET ACCURACY AND ZERO-SHOT ACCURACY ON THREE UNSEEN SPLITS (U01–U03). MODALITY
+AVG IS THE MEAN ± STD ACROSS THREE MODALITIES (MMW A VE, RGB-D, IMU).
+TABLE V
+THE PERFORMANCE OF TENT WITH DIFFERENT DATA S E TSPLIT SETTINGS
+we extend the evaluation to the mRI dataset, which contains
+complementary sensing conﬁgurations and activities. Results in
+Table IV show that TENT again outperforms both conventional
+and LLM-based baselines, indicating that the proposed align-
+ment strategy generalizes robustly beyond a single benchmark.
+In summary, these results establish TENT as a principled and
+effective framework for zero-shot human activity recognition: it
+achieves superior performance not only under standard splits, but
+also across alternative partitions, exhaustive LOO evaluation,
+and multiple datasets.
+C. Cross-Domain Evaluation
+Our experiments are conducted under the random split set-
+ting by default, where the training and testing sets share the
+same data distribution, including subjects and environments.
+However, in practical applications, new subjects or experimental
+contexts may often emerge in the testing set, posing challenges
+for zero-shot HAR. In such scenarios, we investigate TENT’s
+enhanced zero-shot capability under more complex conditions,
+with a speciﬁc focus on its recognition of unknown activities
+for new subjects or experimental scenes. MM-Fi dataset offers
+three data split strategies, consisting of Random Split (80% for
+training and 20% for testing), Cross-Subject Split (32 subjects
+for training and 8 for testing) and Cross-Environment Split (3
+environments for training and 1 for testing). Table V shows the
+performance of TENT on the seen and unseen sets with the
+different split settings.
+Among these settings, TENT exhibits the best zero-shot
+performance under the Random Split setting across all three
+Authorized licensed use limited to: SUN YAT-SEN UNIVERSITY. Downloaded on September 12,2026 at 08:55:44 UTC from IEEE Xplore.  Restrictions apply. 
+
+===== PDF PAGE 11 =====
+8324 IEEE TRANSACTIONS ON MOBILE COMPUTING, VOL. 25, NO. 6, JUNE 2026
+TABLE VI
+ABLA TIONRESULTS FOR TENT ON MM-FI DATA S E T
+modalities. This is attributed to the prior exposure of the network
+to the characteristics of the subjects and environments present
+in the testing set. In the Cross-Subject Split setting, where new
+subjects are introduced and the environmental context remains
+consistent with the training data, TENT achieves high zero-shot
+results similar to those in the Random Split setting. While the
+Cross-Environment Split setting, where the testing data features
+new environmental contexts but with subjects seen during train-
+ing, suffers a consistent decline in performance, the zero-shot
+scores still surpass those of the current state-of-the-art methods
+shown in Table I. In a nutshell, these results highlight TENT’s
+robustness and adaptability in zero-shot performance, even in
+challenging scenarios involving new subjects or environments.
+Such advancement extends the applicability of HAR in real-
+world IoT sensing, improving the effective recognition of new
+activity categories in new scenarios with an increasing number
+of additional subjects.
+D. Ablation Study
+We conduct ablation experiments on the MM-Fi dataset to
+validate the key components of TENT, with results summarized
+in Table VI. First, joint training across modalities consistently
+outperforms training each encoder separately, conﬁrming that
+shared optimization enables uni-modal encoders to beneﬁt from
+complementary signals. Second, the language extractor de-
+sign plays a crucial role: adding textual descriptions markedly
+improves zero-shot accuracy by enriching semantic supervision,
+while soft prompts further adapt text embeddings to unseen cat-
+egories. Although prompts alone may introduce instability, their
+combination with joint training and descriptions yields the most
+robust results. Finally, removing our adaptive gradient bal-
+ancing strategy leads to a noticeable drop in zero-shot accuracy,
+especially for weaker modalities such as radar, demonstrating
+that dynamic weighting is essential for maintaining equilibrium
+in heterogeneous IoT spaces. Together, these ﬁndings verify
+Authorized licensed use limited to: SUN YAT-SEN UNIVERSITY. Downloaded on September 12,2026 at 08:55:44 UTC from IEEE Xplore.  Restrictions apply. 
+
+===== PDF PAGE 12 =====
+ZHOU et al.: TENT: CONNECT LANGUAGE MODELS WITH IOT SENSORS FOR ZERO-SHOT ACTIVITY RECOGNITION 8325
+Fig. 4. T-SNE visualization of the joint feature space.
+that each component—multi-modal joint training, enriched tex-
+tual supervision, and gradient balancing—is indispensable for
+achieving strong and stable zero-shot performance.
+E. Visualization Analysis
+To better illustrate TENT’s capacity to effectively encode
+textual information and establish a Sensor-Language uniﬁed
+space, we conducted a visualization analysis through mapping
+the embeddings from various modalities of selected categories
+into a shared space, as shown in Figs. 3 and 4. It is evident
+that the distributions of IoT sensor embeddings cluster near
+their corresponding textual features within the same category,
+which proves TENT’s effectiveness in bridging the gaps between
+semantic information and the IoT sensing domain. Furthermore,
+the visualizations offer a clear depiction of the semantic space
+distances between different activity categories. For instance,
+activities that share similarities, but differ mainly in direction,
+tend to exhibit relatively close spatial distributions. Conversely,
+activities that are notably distinct are often situated far apart
+from other activities. Notably, for unseen classes like A11 and
+A17, TENT successfully maps them into the correct clusters
+of limb extension and waving hands, respectively, based on
+semantic information. This illustrates the accuracy of TENT
+to position activity categories in the spatial context, achieving
+robust zero-shot alignment.
+V. C ONCLUSION
+In this work, we introduced TENT, a multi-modal pre-training
+framework that connects heterogeneous IoT sensors with lan-
+guage models for zero-shot activity recognition. By jointly align-
+ing multiple modalities into a uniﬁed semantic space, TENT
+enables sensors to inherit semantic priors from language and
+generalize effectively to unseen activities. To strengthen the
+representation, we designed customized language extraction
+with descriptive supervision and learnable prompts, together
+with an adaptive gradient balancing mechanism that ensures
+robust optimization across modalities. Our study demonstrates
+the feasibility and effectiveness of leveraging language to unify
+diverse IoT signals, opening new possibilities for intelligent and
+human-centric IoT sensing guided by natural language.
+REFERENCES
+[1] L. M. Dang, K. Min, H. Wang, M. J. Piran, C. H. Lee, and H. Moon,
+“Sensor-based and vision-based human activity recognition: A compre-
+hensive survey,”Pattern Recognit., vol. 108, 2020, Art. no. 107561.
+[2] F. Luo, S. Khan, Y . Huang, and K. Wu, “Binarized neural network for
+edge intelligence of sensor-based human activity recognition,”IEEE Trans.
+Mobile Comput., vol. 22, no. 3, pp. 1356–1368, Mar. 2023.
+[3] Y . Zhou, J. Y ang, H. Huang, and L. Xie, “AdaPose: Toward cross-
+site device-free human pose estimation with commodity WiFi,” IEEE
+Internet Things J. , vol. 11, no. 24, pp. 40255–40267, Dec. 15, 2024,
+doi: 10.1109/JIOT.2024.3452670.
+[4] Y . Zhou, H. Huang, S. Y uan, H. Zou, L. Xie, and J. Y ang, “Metaﬁ : Wiﬁ-
+enabled transformer-based human pose estimation for metaverse avatar
+simulation,” IEEE Internet Things J. , vol. 10, no. 16, pp. 14128–14136,
+Aug. 2023.
+[5] H. Jhuang, J. Gall, S. Zufﬁ, C. Schmid, and M. J. Black, “Towards
+understanding action recognition,” in Proc. IEEE Int. Conf. Comput. Vis.,
+2013, pp. 3192–3199.
+[6] J. Roche, V . De-Silva, J. Hook, M. Moencks, and A. Kondoz, “A multi-
+modal data processing system for LiDAR-based human activity recogni-
+tion,” IEEE Trans. Cybern., vol. 52, no. 10, pp. 10027–10040, Oct. 2022.
+[7] M. Wang, Y . D. Zhang, and G. Cui, “Human motion recognition exploiting
+radar with stacked recurrent neural network,” Digit. Signal Process. ,
+vol. 87, pp. 125–131, 2019.
+[8] D. Banerjee et al., “Application of spiking neural networks for action
+recognition from radar data,” in Proc. Int. Joint Conf. Neural Netw., 2020,
+pp. 1–10.
+[9] J. Zhu, B. Wang, X. Y ang, W. Zhang, and Z. Tu, “Action recognition with
+actons,” in Proc. IEEE Int. Conf. Comput. Vis. , 2013, pp. 3559–3566.
+[10] F. Luo, S. Poslad, and E. Bodanese, “Temporal convolutional networks
+for multiperson activity recognition using a 2-D LIDAR,” IEEE Internet
+Things J., vol. 7, no. 8, pp. 7432–7442, Aug. 2020.
+[11] T. Brown et al., “Language models are few-shot learners,” in Proc. Adv.
+Neural Inf. Process. Syst., 2020, vol. 33, pp. 1877–1901.
+[12] R. Taori et al., “Alpaca: A strong, replicable instruction-following model,”
+Stanford Center for Res. on F ound. Models. vol. 3, no. 6, 2023, Art. no. 7.
+[Online]. Available: https://crfm.stanford.edu/2023/03/13/alpaca.html
+[13] A. Radford et al., “Learning transferable visual models from natural
+language supervision,” in Proc. Int. Conf. on Mach. Learn. , 2021, pp.
+8748–8763.
+[14] T. Kojima, S. S. Gu, M. Reid, Y . Matsuo, and Y . Iwasawa, “Large language
+models are zero-shot reasoners,” in Proc. Adv. Neural Inf. Process. Syst. ,
+2022, vol. 35, pp. 22199–22213.
+[15] C. Jia et al., “Scaling up visual and vision-language representation learning
+with noisy text supervision,” in Proc. Int. Conf. on Mach. Learn. , 2021,
+pp. 4904–4916.
+[16] G. Ghiasi, X. Gu, Y . Cui, and T.-Y . Lin, “Scaling open-vocabulary image
+segmentation with image-level labels,” in Proc. Eur . Conf. Comput. Vis.,
+2022, pp. 540–557.
+[17] J. Xu, S. Liu, A. V ahdat, W. Byeon, X. Wang, and S. De Mello, “Open-
+vocabulary panoptic segmentation with text-to-image diffusion models,”
+in Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. , 2023, pp.
+2955–2966.
+[18] Q. Zhang, Z. Lei, Z. Zhang, and S. Z. Li, “Context-aware attention network
+for image-text retrieval,” in Proc. IEEE/CVF Conf. Comput. Vis. Pattern
+Recognit., 2020, pp. 3536–3545.
+[19] H. Chen, G. Ding, X. Liu, Z. Lin, J. Liu, and J. Han, “Imram: Iterative
+matching with recurrent attention memory for cross-modal image-text
+retrieval,” inProc. IEEE/CVF Conf. Comput. Vis. pattern Recognit., 2020,
+pp. 12655–12663.
+[20] C. Ju, T. Han, K. Zheng, Y . Zhang, and W. Xie, “Prompting visual-language
+models for efﬁcient video understanding,” inProc. Eur . Conf. Comput. Vis.,
+2022, pp. 105–124.
+[21] H. Luo et al., “Clip4clip: An empirical study of clip for end to end video
+clip retrieval and captioning,” Neurocomputing, vol. 508, pp. 293–304,
+2022.
+[22] H. Xu et al., “ Videoclip: Contrastive Pre-Training for Zero-Shot Video-Text
+Understanding,” 2021, arXiv:2109.14084.
+Authorized licensed use limited to: SUN YAT-SEN UNIVERSITY. Downloaded on September 12,2026 at 08:55:44 UTC from IEEE Xplore.  Restrictions apply. 
+
+===== PDF PAGE 13 =====
+8326 IEEE TRANSACTIONS ON MOBILE COMPUTING, VOL. 25, NO. 6, JUNE 2026
+[23] R. Zhang et al., “Pointclip: Point cloud understanding by clip,” in Proc.
+IEEE/CVF Conf. Comput. Vis. Pattern Recognit., 2022, pp. 8552–8562.
+[24] Y . Hong et al., “ 3D-LLM:Injecting the 3D World Into Large Language
+Models,” Adv. Neural Inf. Process. Syst., vol. 36, pp. 20482–20494.
+[25] R. Girdhar et al., “ImageBind: One embedding space to bind them all,”
+in Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. , 2023, pp.
+15180–15190.
+[26] R. Chen et al., “Clip2scene: Towards label-efﬁcient 3D scene understand-
+ing by clip,” in Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. ,
+2023, pp. 7020–7030.
+[27] S. Moon, A. Madotto, Z. Lin, A. Saraf, A. Bearman, and B. Damavandi,
+“IMU2clip: Language-grounded motion sensor translation with multi-
+modal contrastive learning,” inProc. Findings Assoc. Comput. Linguistics:
+EMNLP 2023, 2023, pp. 13246–13253.
+[28] L. Chen et al., “SALIENCE: An unsupervised user adaptation model for
+multiple wearable sensors based human activity recognition,”IEEE Trans.
+Mobile Comput., vol. 22, no. 9, pp. 5492–5503, Sep. 2023.
+[29] W. Li, Z. Zhang, and Z. Liu, “Action recognition based on a bag of 3D
+points,” inProc. IEEE Comput. Soc. Conf. Comput. Vis. Pattern Recognit.-
+Workshops, 2010, pp. 9–14.
+[30] X. Y ang and Y . Tian, “Effective 3D action recognition using eigenjoints,”
+J. Vis. Commun. Image Representation, vol. 25, no. 1, pp. 2–11, 2014.
+[31] J. Y ang, X. Chen, H. Zou, D. Wang, and L. Xie, “Autoﬁ: Towards
+automatic WiFi human sensing via geometric self-supervised learning,”
+IEEE Internet Things J. , vol. 10, no. 8, pp. 7416–7425, Apr. 2023.
+[32] J. Y ang, X. Chen, H. Zou, D. Wang, Q. Xu, and L. Xie, “Efﬁcientﬁ: Toward
+large-scale lightweight WiFi sensing via CSI compression,”IEEE Internet
+Things J., vol. 9, no. 15, pp. 13086–13095, Aug. 2022.
+[33] C. H. Lampert, H. Nickisch, and S. Harmeling, “Learning to detect unseen
+object classes by between-class attribute transfer,” in Proc. IEEE Conf.
+Comput. Vis. Pattern Recognit.,2009, pp. 951–958.
+[34] W. Xu, Y . Xian, J. Wang, B. Schiele, and Z. Akata, “Attribute prototype
+network for zero-shot learning,” in Proc. Adv. Neural Inf. Process. Syst. ,
+2020, vol. 33, pp. 21969–21980.
+[35] D. Mandal et al., “Out-of-distribution detection for generalized zero-shot
+action recognition,” inProc. IEEE/CVF Conf. Comput. Vis. Pattern Recog-
+nit., 2019, pp. 9985–9993.
+[36] S. Chen and D. Huang, “Elaborative rehearsal for zero-shot action recogni-
+tion,” in Proc. IEEE/CVF Int. Conf. Comput. Vis., 2021, pp. 13638–13647.
+[37] C.-C. Lin, K. Lin, L. Wang, Z. Liu, and L. Li, “Cross-modal representa-
+tion learning for zero-shot action recognition,” in Proc. IEEE/CVF Conf.
+Comput. Vis. Pattern Recognit., 2022, pp. 19978–19988.
+[38] J. Qin et al., “Zero-shot action recognition with error-correcting output
+codes,” in Proc. IEEE Conf. Comput. Vis. Pattern Recognit. , 2017, pp.
+2833–2842.
+[39] S. Ji, X. Zheng, and C. Wu, “Hargpt: Are llms zero-shot human activity
+recognizers,” in Proc. IEEE Int. Workshop F ound. Models Cyber- Phys.
+Syst. Internet Things, 2024, pp. 38–43.
+[40] T. An, Y . Zhou, H. Zou, and J. Y ang, “IoT-LLM: A framework for
+enhancing large language model reasoning from real-world sensor data,”
+Patterns, vol. 7, no. 1, 2025, Art. no. 101429.
+[41] X. Liu et al., “Large Language Models are Few-Shot Health Learners,”
+2023, arXiv:2305.15525.
+[42] Z. Li, S. Deldari, L. Chen, H. Xue, and F. D. Salim, “SensorLLM:
+Aligning large language models with motion sensors for human activity
+recognition,” 2024.
+[43] G. Bertasius, H. Wang, and L. Torresani, “Is space-time attention all you
+need for video understanding,” in Proc. Int. Conf. Mach. Learn. , 2021,
+vol. 2, no. 3, p. 4.
+[44] H. Zhao, L. Jiang, J. Jia, P . H. Torr, and V . Koltun, “Point transformer,” in
+Proc. IEEE/CVF Int. Conf. Comput. Vis. , 2021, pp. 16259–16268.
+[45] K. Zhou, J. Y ang, C. C. Loy, and Z. Liu, “Learning to prompt for vision-
+language models,” Int. J. Comput. Vis. , vol. 130, no. 9, pp. 2337–2348,
+2022.
+[46] A. v. d. Oord, Y . Li, and O. Vinyals, “Representation learning with
+contrastive predictive coding,” 2018, arXiv:1807.03748.
+[47] A. Gretton, K. Borgwardt, M. Rasch, B. Schölkopf, and A. Smola, “A
+kernel method for the two-sample-problem,” in Proc. Adv. Neural Inf.
+Process. Syst., 2006, vol. 19.
+[48] Z. Chen, V . Badrinarayanan, C.-Y . Lee, and A. Rabinovich, “Gradnorm:
+Gradient normalization for adaptive loss balancing in deep multitask
+networks,” in Proc. Int. Conf. Mach. Learn. , 2018, pp. 794–803.
+[49] J. Y ang et al., “MM-Fi: Multi-modal non-intrusive 4D human dataset for
+versatile wireless sensing,” in Proc. NeurIPS-23 Datasets Benchmarks
+Track, 2023, pp. 18756–18768.
+[50] S. An, Y . Li, and U. Ogras, “MRI: Multi-modal 3D human pose estimation
+dataset using mmWave, RGB-D, and inertial sensors,”in Proc. Adv. Neural
+Inf. Process. Syst., 2022, vol. 35, pp. 27414–27426.
+[51] K. Zhou, J. Y ang, C. C. Loy, and Z. Liu, “Conditional prompt learning for
+vision-language models,” in Proc. IEEE/CVF Conf. Comput. Vis. Pattern
+Recognit., 2022, pp. 16816–16825.
+Yunjiao Zhou received the BEng from the School
+of Information Science and Technology, Southwest
+Jiaotong University, in 2021, and the Msc degree in
+electrical and electronic engineering from Nanyang
+Technological University, in 2022. She is currently
+working toward the PhD degree with the Internet
+of Things laboratory, Nanyang Technological Uni-
+versity. Her research interests include multi-modal
+learning for multi-sensor applications and human per-
+ception in smart home.
+Jianfei Yang (Senior Member, IEEE ) received the
+BEng degree from Sun Y at-sen University, in 2016
+and the PhD degree from Nanyang Technological
+University NTU, in 2020 with the Best Thesis Award.
+After completing the Ph.D., he was a senior research
+engineer with the Berkeley Education Alliance for
+Research in Singapore (BEARS), University of Cal-
+ifornia, Berkeley, and subsequently as a presidential
+postdoctoral fellow with NTU from 2021 to 2023.
+He is currently an assistant professor with the School
+of Mechanical and Aerospace Engineering, jointly
+appointed with the School of Electrical and Electronic Engineering, Nanyang
+Technological University (NTU), Singapore, where he leads the Multimodal
+Embodied AI and Robotic Systems (MARS) Lab. In 2024, he was a visiting
+scholar with the University of Tokyo and Harvard University. His research
+focuses on physical AI, exploring how artiﬁcial intelligence can empower
+physical systems—such as robots, IoT devices, and industrial platforms—to
+sense, understand, and interact with the real world. He has been recognized
+as a Forbes 30 Under 30 honoree (Asia, 2024) and has been listed among
+Stanford’s World’s Top 2% Scientists since 2023. He has also won more than
+ten international AI challenges spanning computer vision, embodied AI, and
+interdisciplinary research areas.
+Han Zou received the BEng (First Class Honors) and
+PhD degrees in electrical and electronic engineering
+from Nanyang Technological University, Singapore,
+in 2012 and 2016, respectively. He is currently a post-
+doctoral scholar with the Department of Electrical
+Engineering and Computer Sciences, the University
+of California, Berkeley, CA, USA. His research inter-
+ests include ubiquitous computing, statistical learn-
+ing, signal processing and data analytics with applica-
+tions in occupancy sensing, indoor localization, smart
+buildings and Internet of Things.
+Lihua Xie (Fellow, IEEE) received the BE and ME
+degrees in electrical engineering from the Nanjing
+University of Science and Technology, in 1983 and
+1986, respectively, and the PhD degree in electri-
+cal engineering from the University of Newcastle,
+Australia, in 1992. Since 1992, he has been with
+the School of Electrical and Electronic Engineering,
+Nanyang Technological University, Singapore, where
+he is currently a professor and was the Head of
+Division of Control and Instrumentation from 2011
+to 2014. He held teaching appointments with the De-
+partment of Automatic Control, Nanjing University of Science and Technology
+from 1986 to 1989 and Changjiang Visiting Professorship with the South China
+University of Technology, from 2006 to 2011. His research interests include
+robust control and estimation, networked control systems, multi-agent control
+and unmanned systems. He was an editor of IET Book Series in Control
+and an associate editor of a number of journals including IEEE Transactions
+on Automatic Control, Automatica , IEEE Transactions on Control Systems
+Technology,a n d IEEE Transactions on Circuits and Systems-II . He is a Fellow
+of IEEE and Fellow of IFAC.
+Authorized licensed use limited to: SUN YAT-SEN UNIVERSITY. Downloaded on September 12,2026 at 08:55:44 UTC from IEEE Xplore.  Restrictions apply. 
