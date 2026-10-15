@@ -3,5 +3,9 @@
 .build/
 .codex-build/
 .codex-ppt-notes/
+<<<<<<< HEAD
 .DS_store
+=======
+.DS_Store
+>>>>>>> origin/main
 
