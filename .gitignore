@@ -3,4 +3,5 @@
 .build/
 .codex-build/
 .codex-ppt-notes/
+.DS_store
 
