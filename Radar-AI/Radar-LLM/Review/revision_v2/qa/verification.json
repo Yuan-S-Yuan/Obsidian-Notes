@@ -1,0 +1,15 @@
+{
+  "document": "/Users/zqy/Obsidian-Notes/Radar-AI/Radar-LLM/Review/revision_v2/毫米波雷达人体活动感知与大模型融合研究综述_修订版.docx",
+  "sha256": "427a07e044a718f950fc7f1f899345a69602ec9b69cf489bcdf483bcfa626e43",
+  "pages": 31,
+  "visual_review": "All pages reviewed. Final pages 14 and 31 rechecked after last corrections; remaining 29 page images identical to previously reviewed rendering.",
+  "figures": 10,
+  "tables": 8,
+  "numbered_editable_equations": 13,
+  "references": 20,
+  "removed_sections": [
+    "研究范围与分析框架",
+    "具体研究方案"
+  ],
+  "unresolved_markers": []
+}
