@@ -1,0 +1,227 @@
+{
+  "checked_date": "2026-10-21",
+  "criteria": "完整 Range/Azimuth/Elevation/Doppler 张量或官方可生成 + RGB + 室内移动与 SLAM 轨迹条件",
+  "direct_precomputed_all_requirements_confirmed": false,
+  "data_downloaded": false,
+  "access_requests_submitted": false,
+  "adc_processing_executed": false,
+  "datasets": [
+    {
+      "name": "I/Q-1M indoor",
+      "recommendation": "首选",
+      "requirement_status": "官方支持从原始 I/Q 生成完整四维张量；不是预存张量下载包",
+      "venue": "ICCV 2025",
+      "team": [
+        "CMU",
+        "Bosch Research",
+        "UW-Madison"
+      ],
+      "samples_approx": 310000,
+      "duration_hours": 8.9,
+      "radar_cube_axes": [
+        "Range",
+        "Doppler",
+        "Azimuth",
+        "Elevation"
+      ],
+      "radar_cube_shape": [
+        256,
+        64,
+        8,
+        2
+      ],
+      "rgb_status": "官方发布目录明确列有匿名化 RGB MJPEG 视频 _camera/video.avi",
+      "other_modalities": [
+        "LiDAR",
+        "IMU"
+      ],
+      "trajectory": "Cartographer LiDAR/IMU 参考；_slam/trajectory.csv 与逐传感器时间戳 pose.npz",
+      "independent_ground_truth": false,
+      "limitations": [
+        "俯仰仅2 bins",
+        "未实际运行四维处理",
+        "未确认每条序列都适合闭环评估"
+      ],
+      "access": "OSN，作者问卷取密钥；支持 indoor 或单 trace 下载",
+      "full_dataset_size": "3.2 TB / 2.9 TiB，非 indoor 单独大小",
+      "links": [
+        "https://radarml.github.io/red-rover/iq1m/",
+        "https://radarml.github.io/red-rover/iq1m/osn/",
+        "https://radarml.github.io/nrdk/grt/"
+      ],
+      "evidence": [
+        "I01",
+        "I02",
+        "I03",
+        "I04",
+        "I05",
+        "I06"
+      ]
+    },
+    {
+      "name": "ColoRadar+",
+      "recommendation": "第二候选，先验证样本",
+      "requirement_status": "ADC 与 RGB-D 声明、位姿可确认；完整 Doppler 谱需从 ADC 重建且验证 RGB 包",
+      "venue": "扩展版正式发表本次未确认；原版 IJRR 2022 不自动继承",
+      "team": [
+        "CU Boulder ARPG"
+      ],
+      "indoor_scenes": [
+        "IRL",
+        "EC hallways",
+        "parking garages"
+      ],
+      "rgb_status": "官方声明新增 RGB-D；未登录下载包核验",
+      "radar_representation": "ADC；默认 E×A×R×2 heatmap 不含独立 Doppler bins 轴",
+      "trajectory": "改进里程计；读取器支持 groundtruth/groundtruth_poses.txt",
+      "independent_ground_truth": "未确认",
+      "links": [
+        "https://arpg.colorado.edu/coloradarplus/",
+        "https://github.com/arpg/coloradar-library/blob/main/src/run/coloradar_plus_run.cpp"
+      ],
+      "evidence": [
+        "C01",
+        "C02"
+      ]
+    },
+    {
+      "name": "IFR / Indoor FireRescue Radar",
+      "recommendation": "室内消防、烟雾与语义建图候选",
+      "requirement_status": "ADC+RGB 已确认；完整 RAED 自行处理；轨迹质量和格式需核验",
+      "venue": "IROS 2025",
+      "team": [
+        "UBC authors",
+        "Columbia author"
+      ],
+      "frames": 27000,
+      "buildings": 10,
+      "layouts": 35,
+      "raw_axes": [
+        "ADC samples",
+        "chirps",
+        "Rx",
+        "Tx"
+      ],
+      "raw_shape": [
+        256,
+        16,
+        16,
+        12
+      ],
+      "rgb_status": "已确认",
+      "other_modalities": [
+        "LiDAR",
+        "IMU",
+        "Radar point clouds"
+      ],
+      "trajectory": "发布结构含 Trajectory.txt；建筑地图说明为 DLO；独立外部真值未确认",
+      "independent_ground_truth": "未确认",
+      "access": "HF 示例；全量向作者申请 OneDrive",
+      "links": [
+        "https://huggingface.co/datasets/yysd123/indoor_mmwave",
+        "https://huggingface.co/datasets/yysd123/indoor_mmwave/blob/main/Raw_Data.md"
+      ],
+      "evidence": [
+        "F01",
+        "F02",
+        "F03"
+      ]
+    },
+    {
+      "name": "RadarEyes",
+      "recommendation": "备选",
+      "requirement_status": "双雷达 ADC 与位姿可确认；同步 RGB 实际发布和完整联合四维谱未确认",
+      "venue": "DREAM-PCD, IEEE TIP 2024",
+      "team": [
+        "USTC"
+      ],
+      "rgb_status": "ZED 2i 采集已确认；RGB 随包发布未确认",
+      "trajectory": "相机/IMU 里程计与对应位姿",
+      "independent_ground_truth": "未确认",
+      "links": [
+        "https://github.com/ruixv/RadarEyes",
+        "https://huggingface.co/datasets/ruixu1/RadarEyes"
+      ],
+      "evidence": [
+        "R01"
+      ]
+    },
+    {
+      "name": "RaDICaL",
+      "recommendation": "次级可处理候选，非本轮首选",
+      "requirement_status": "原始 ADC、RGB-D、IMU 与 indoor 配置；GRT 将其列为可用4D cube数据源；SLAM评估条件未确认",
+      "venue": "IEEE JSTSP 2021，见前期论文来源",
+      "rgb_status": "已确认",
+      "trajectory": "本次未确认完整连续位姿真值与闭环基准协议",
+      "links": [
+        "https://databank.illinois.edu/datasets/IDB-3289560",
+        "https://arxiv.org/html/2509.12482v1"
+      ],
+      "evidence": [
+        "R02",
+        "I02"
+      ]
+    }
+  ],
+  "boundary_cases": [
+    {
+      "name": "SNAIL-Radar-Indoor",
+      "reason": "无 RGB；格式页明确不含原始 ADC，当前只有处理点云",
+      "slam_note": "参考由 LIO/RIO 等方法生成，烟雾条件可能使用雷达；非独立动捕真值",
+      "evidence": [
+        "B01",
+        "B02",
+        "B03"
+      ]
+    },
+    {
+      "name": "SNAIL Radar",
+      "reason": "有RGB，但雷达发布为点云，完整测量张量未确认",
+      "evidence": [
+        "B04"
+      ]
+    },
+    {
+      "name": "ColoRadar original",
+      "reason": "无 RGB，不与扩展版混淆",
+      "evidence": [
+        "B05"
+      ]
+    },
+    {
+      "name": "DART",
+      "reason": "发布训练表示为按Doppler列组织的RA，完整俯仰谱与同步RGB未确认",
+      "evidence": [
+        "B06"
+      ]
+    },
+    {
+      "name": "RadarSim",
+      "reason": "作者页仍列代码/数据 coming soon；完整RAED发布也未确认",
+      "evidence": [
+        "B07"
+      ]
+    },
+    {
+      "name": "milliMap / milliEgo",
+      "reason": "作者仓库材料未充分证明完整RAED发布",
+      "evidence": [
+        "B08"
+      ]
+    },
+    {
+      "name": "RT-Pose",
+      "reason": "人体姿态为目标，移动传感器连续轨迹/自运动参考未确认",
+      "evidence": [
+        "B09"
+      ]
+    },
+    {
+      "name": "K-Radar",
+      "reason": "道路驾驶，非室内主数据",
+      "evidence": [
+        "B09"
+      ]
+    }
+  ]
+}
