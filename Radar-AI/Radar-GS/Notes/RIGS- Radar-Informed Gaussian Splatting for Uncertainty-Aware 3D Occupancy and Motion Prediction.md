@@ -336,7 +336,7 @@ $$
 G_j=(\boldsymbol\mu_j,\boldsymbol\Sigma_j,\mathbf p_j,u_j).
 $$
 
-这里 $\mathbf p_j$ 改指高斯的类别概率，与雷达稀疏点的位置同名而含义不同；$u_j$ 是高斯级预测不确定性。正文未说明其预测头、监督目标、范围或与体素级 vacuity 的换算关系。
+这里 $\mathbf p_j$ 改指高斯的类别 概率，与雷达稀疏点的位置同名而含义不同；$u_j$ 是高斯级预测不确定性。正文未说明其预测头、监督目标、范围或与体素级 vacuity 的换算关系。
 
 用先验 $\boldsymbol\alpha_0$ 和空间核累计各类证据，得到体素 Dirichlet 后验均值：
 
