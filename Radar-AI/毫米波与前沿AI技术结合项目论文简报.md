@@ -1,6 +1,6 @@
 # 毫米波 × 前沿 AI：六板块项目与论文简报
 
-> 更新日期：2026-10-12  
+> 更新日期：2026-10-26  
 > 主板块：Radar-GenAI、Radar-GS、Radar-LLM、Radar-VLM、Radar-Embodied AI、开放基准与数据集平台。  
 > 时间范围：以 2023—2026 年成果为主，保留少量奠基性项目与严格必要的相邻基线。  
 > 开源标记：**✅ 已开源**＝已有实质代码、数据或模型且可核验；**◐ 部分开源**＝只开放部分资产、缺许可证/权重或受研究许可限制；**⏳ 占位/待发布**＝作者明确承诺发布但主要实现尚未出现；**❌ 未发现**＝截至核验日未找到官方实质实现。
@@ -25,7 +25,7 @@
 - **Radar-GenAI 已覆盖信号、点云、语义、运动与深度**：RF Genesis、iRadar 补齐仿真生成与 IMU→毫米波合成，mmDiff/mmPred 覆盖姿态，RadarGen/4D-RaDiff 将车载雷达点云合成推进到相机或 LiDAR/框条件；新 DiFF 用 Doppler 引导流匹配估计人体场景流，但其真值辅助预处理与 milliFlow 真值先验使部署性能仍待独立验证。多数方法仍依赖配对数据或特定雷达。
 - **Radar-GS 在 2025—2026 年显著升温**：RadarSplat 解决雷达物理渲染，HybridSim 用 3D Gaussian patches 表示室内间接多径，RaGS/GaussianCaR 把 Gaussian 作为融合载体，Rad-GS/RadarSplat-RIO/DiffRadar 进入 SLAM 与 BA，4DRadar-GS 开始用 Doppler 监督动态 Gaussian。关键空白是“原始 RAD、动态 4DGS、多径与在线更新”的统一；非 Gaussian 的 3D Point Splatting 只作为邻接对照。
 - **Radar-LLM 与 Radar-VLM 必须分开评价**：mmWave-QA/RadarLLM/mmMind 研究语言接口；mmCLIP/FM-Fi/RLM/SKD-4R/Weather-Robust Radar 研究雷达接入 CLIP 等视觉—语言空间。封闭任务精度必须加入无语言、标签打乱和同参数专用网络对照。
-- **Radar-Embodied AI 已出现真机动作闭环**：OmniVLA/MuseVLA 把毫米波作为操作工具，ActiveVital 主动调节观测几何，FuseGrasp/RadarEye 将材料或液位直接用于动作。评价重点应从离线准确率转向任务成功率、安全、延迟和传感器调用代价。
+- **Radar-Embodied AI 已出现真机动作闭环**：BatMobility 用雷达反馈控制无人机，OmniVLA/MuseVLA 把毫米波作为操作工具，ActiveVital 主动调节观测几何，FuseGrasp/RadarEye 将材料或液位直接用于动作。RCVLA 已把雷达接入驾驶轨迹生成，但只有开环规划评测，暂列具身前置能力。评价重点应从离线准确率转向任务成功率、安全、延迟和传感器调用代价。
 - **开放平台决定上限**：当前数据集中人体感知、自动驾驶和通信较多，真正稀缺的是“原始雷达 + 机器人动作 + 任务结果 + 失败接管”的长轨迹数据。
 
 ## 二、六板块项目与论文图谱
@@ -144,6 +144,7 @@
 
 | 标题 | 是否开源 | 期刊/会议 | 发表/作者机构 | 工作概括 | 结合的 AI 技术 |
 |---|---|---|---|---|---|
+| [BatMobility: Towards Flying Without Seeing for Autonomous Drones](https://batmobility.github.io/) | ◐ [雷达流 CNN 训练/评测代码](https://github.com/ConnectedSystemsLab/batmobility_ae)已按 Apache-2.0 开放，附[29.5 GB 训练/测试数据及检查点](https://zenodo.org/records/8312500)；但数据页未标许可证，避障和整机飞控代码未完整开放 | ACM MobiCom 2023（[论文 PDF](https://courses.grainger.illinois.edu/CS598WSI/fa2024/Papers/batmobility_mobicom23.pdf)，[DOI](https://doi.org/10.1145/3570361.3592532)） | University of Illinois Urbana-Champaign | 下视 60 GHz FMCW 雷达的 Doppler–角度图经轻量 CNN 估计水平速度，前视 77 GHz 雷达估计障碍概率，把雷达流和避障指令实时送入 PX4；在真机上实现视觉缺失时的悬停与速度反馈控制。室内飞行场中 40 Hz 模型悬停中位偏差约 0.17 m；暗光/无纹理时光流传感器易失效。局限是测试集中在受控室内，雷达配置上限约 3–5 m、1.5–2 m/s，玻璃和金属镜面反射可能漏检，未证实户外长时自主飞行。 | 雷达 Doppler–角度 CNN、雷达流估计、障碍分类、PX4 感知—控制闭环 |
 | [MuseVLA: An Adaptive Multimodal Sensing Vision-Language-Action Model for Robotic Manipulation](https://arxiv.org/abs/2606.17598) | ✅ [代码、训练/推理、校准与数据](https://github.com/microsoft/MuseVLA)已公开，MIT；数据托管于 Hugging Face | arXiv:2606.17598，2026-06，v2 于 2026-08 修订（预印本） | Peking University、Microsoft Research Asia、Princeton University、Tsinghua University | 把热成像、声音与毫米波作为按需工具：VLA 先输出 sensor token 和目标描述，再把所选测量转成 grounded sensor image 生成动作。真实灵巧手任务包含雷达辅助隐藏物体检索，平均成功率 80.6%，未见传感引导任务 66.7%。当前雷达仍被压成图像热图，尚未保留原始 Doppler/相位 token。 | VLA、PaliGemma、传感器工具调用、grounded sensor image、SAM、数据合成、动作生成、零样本具身泛化 |
 | [OmniVLA: Physically-Grounded Multimodal VLA with Unified Multi-Sensor Perception for Robotic Manipulation](https://arxiv.org/abs/2511.01210) | ✅ [代码与传感器接入库](https://github.com/GuoHeyu/OmniVLA)已公开，Apache-2.0 | IEEE ICRA 2026 | Princeton University、University of California Los Angeles、Microsoft Research Asia | 用 sensor-masked image 把毫米波、红外和声学测量空间对齐到 RGB 视图，再扩展 RGB 预训练 VLA；真实操作任务平均成功率 84%，较 RGB-only 与 raw-sensor baseline 分别高 59% 和 28%。优势是工程统一，局限同样是雷达物理信息经热图化后被压缩。 | 多模态 VLA、sensor-masked image、轻量传感器 projector、波束形成热图、RGB 预训练迁移、机器人操作 |
 | [ActiveVital: Geometry-Aware Embodied Vital Signs Monitoring for Home Healthcare Robots](https://arxiv.org/abs/2606.30275) | ❌ [项目页](https://yuxuanhu9.github.io/ActiveVital/)有论文与演示，未发现实质代码、数据或权重 | IEEE/RSJ IROS 2026 | Nanyang Technological University、Fudan University | 把毫米波生命体征测量从被动恢复改为主动几何调节：RGB-D 定位胸部，机器人控制雷达接近法向入射，再做差分相位增强。呼吸间隔误差由 0.87 s 降到 0.14 s，心率误差由 13.59 bpm 降到 2.22 bpm；体现“动作改变下一次雷达观测”的具身闭环。 | 主动感知、视觉关键点、几何控制、差分相位增强、移动机器人 perception–action loop |
@@ -154,6 +155,7 @@
 
 | 标题 | 是否开源 | 期刊/会议 | 发表/作者机构 | 工作概括 | 结合的 AI 技术 |
 |---|---|---|---|---|---|
+| [RCVLA: 4D Radar-Grounded Semantic Reasoning and Trajectory Arbitration for Autonomous Driving](https://arxiv.org/html/2609.32681) | ⏳ 论文明确称代码将发布；截至 2026-10-26 未找到官方实质仓库，Cap4DR/OmniHD-QA 衍生数据与权重也未见可下载入口 | arXiv:2609.32681v1，2026-09-26；正式会议待核 | Tongji University、Zhejiang University、HKUST、University of Tokyo、SJTU | 将 4D 雷达点云与多相机特征经双 Q-Former 对齐到 Vicuna-7B，用雷达—语言预训练和 QA 指令微调产生参考轨迹；再以雷达簇测量、占据/目标查询、两步截断扩散细化并用雷达 TTC 风险重排候选。自建 Cap4DR 含 86,016 雷达—图像—文本样本、OmniHD-QA 含 520,161 QA；开环规划平均 L2 由语义阶段 0.348 m 降为 0.259 m，碰撞率由 0.576% 降为 0.175%。**仅离线开环规划**，无车辆执行后再次观测、闭环安全或恶劣天气实测；数据/代码未开放，故暂不计 E1 真机闭环。 | 4D 雷达—语言对齐、VLA/LLM、Q-Former、LoRA、雷达条件截断扩散轨迹规划、TTC 风险校准 |
 | [Wave-Former: Through-Occlusion 3D Reconstruction via Wireless Shape Completion](https://openaccess.thecvf.com/content/CVPR2026/html/Dodds_Wave-Former_Through-Occlusion_3D_Reconstruction_via_Wireless_Shape_Completion_CVPR_2026_paper.html) | ❌ 论文与补充材料未链接官方实现；截至核验日未找到作者仓库、权重或许可证 | CVPR 2026 | Massachusetts Institute of Technology、Cartesian Systems | 面向完全封闭在箱体或杂物后的日常物体，把 FMCW 雷达表面候选、物理感知 Transformer 补全和熵引导表面选择串成三阶段流程。训练仅用 ShapeNet/Objaverse 等合成点云，通过镜面反射归纳偏置、反射相关可见性和“去噪+补全”联合损失逼近真实毫米波观测；在 61 个 YCB 物体的 MITO 数据上达到 0.069 Chamfer、85% 精度和 72% 召回，较次优召回提高 18 个百分点。局限是仍需已知雷达扫描位姿与多位置扫描，小于 10 cm 或极低表面覆盖物体的误差更大，尚未验证下游抓取。 | 点云 Transformer 编解码器、物理感知形状补全、合成到真实、镜面反射归纳偏置、联合去噪/补全、熵引导选择 |
 | [S3E: Self-Supervised State Estimation for Radar-Inertial System](https://openaccess.thecvf.com/content/ICCV2025/html/Wang_S3E_Self-Supervised_State_Estimation_for_Radar-Inertial_System_ICCV_2025_paper.html) | ⏳ 论文承诺在 [GitHub](https://github.com/wsp666/S3E)发布代码与自采数据，但截至核验日链接为 404，未见实现、权重、数据或许可证 | ICCV 2025 | Huazhong University of Science and Technology、Harbin Institute of Technology、Wuhan University | 绕过稀疏且含鬼点的 CFAR 点云，直接以毫米波 Range–Azimuth Spectra 和 IMU 为输入；Rotation-based Cross Fusion 利用相邻频谱的旋转位移关联，自监督几何、运动学与速度对齐损失共同估计里程计并蒸馏静态地标。在 ColoRadar 和 12 个未见自采室内/室外场景上，平均相对平移误差 3.10%、旋转误差 4.05°/100 m，较已有方法分别下降约 5.7% 和 11%；地标 Chamfer/Hausdorff 中位误差为 0.14/0.55 m。局限是仍依赖 IMU、标定和同步，真实自采评测只有 12 个场景，代码与数据承诺尚未兑现。 | 自监督学习、雷达频谱 Transformer/编码器、旋转感知跨模态融合、几何与运动学约束、雷达—惯性里程计、地标蒸馏 |
 | [MVDoppler-Pose: Multi-Modal Multi-View mmWave Sensing for Long-Distance Self-Occluded Human Walking Pose Estimation](https://openaccess.thecvf.com/content/CVPR2025/papers/Choi_MVDoppler-Pose_Multi-Modal_Multi-View_mmWave_Sensing_for_Long-Distance_Self-Occluded_Human_Walking_CVPR_2025_paper.pdf) | ✅ [代码、数据与检查点](https://github.com/gogoho88/MVDoppler-Pose)已公开；README 声明代码 Apache-2.0、数据 CC BY-NC-ND，仓库未附独立许可证文件 | CVPR 2025 | DGIST、Stanford University | 把位置点云与多普勒运动表征视为两种雷达模态，再用两台交叉视角 FMCW 雷达缓解人体自遮挡；双阶段稀疏交叉注意力先做跨模态、再做跨视角融合，并以位置/运动跨域损失监督。自建数据覆盖 13 人、7 种步态、6.3 小时和 10 m×10 m 区域；三段距离上的 MPJPE 分别为 63.27/59.11/58.24 mm，整体最佳 MPJPE 60.96 mm、PCK 93.24%。局限是单人、低杂波、活动仅限步行，传感器布置和自建数据规模限制了野外泛化。 | 多视角/多模态 Transformer、稀疏交叉注意力、MobileViT、Doppler–位置融合、跨域运动/位置损失、3D 姿态估计 |
@@ -179,6 +181,7 @@
 | [mmWave-QA](https://github.com/Jeongwan-Shin/mmWave-QA) | CVPR 2026 Findings；DGIST、KAIST | ◐ QA 生成与商业 LLM 评测脚本，原始数据需外部下载 | 80 人、11 环境、86 类动作、5 类 QA | LLM、开放评测 | 闭源 LLM 为主，原始雷达目录是占位 |
 | [CUHK-X](https://openaiotlab.github.io/CUHK-X/) | ACM MobiSys 2026；The Chinese University of Hong Kong 等 | ◐ [代码/入口](https://github.com/openaiotlab/CUHK-X)与 2026 Challenge 数据公开，按平台条款使用 | 64,267 个同步样本、30 人、40 动作、7 模态；HAR/HAU/HARn 与大模型 VQA | VLM、LLM、Embodied | 受控室内、人口与环境多样性有限；挑战赛不等于永久开放许可 |
 | [MuseVLA Dataset](https://huggingface.co/datasets/microsoft/MuseVLA-dataset) | 2026；Microsoft Research Asia 等 | ✅ 数据、训练/推理与 MIT 代码 | RGB + thermal/acoustic/mmWave + 6D robot action；隐藏物体检索等 | Embodied、VLM | 数据规模仍远小于视觉 VLA 预训练集，雷达主要为热图 |
+| [BatMobility 雷达飞行数据与评测制品](https://zenodo.org/records/8312500) | ACM MobiCom 2023；University of Illinois Urbana-Champaign | ◐ 29.5 GB 训练/测试 ROS bag 与模型检查点可下载，[雷达流训练/评测代码](https://github.com/ConnectedSystemsLab/batmobility_ae)为 Apache-2.0；数据页未注明许可证 | 60/77 GHz FMCW 真机飞行，15/30/40 Hz 等雷达流模型；支持速度估计评测 | Embodied | F 仅作 E1 的资源交叉索引，不重复计论文；公开代码聚焦雷达流，未覆盖完整飞控/避障复现链；数据授权需确认 |
 | [RPM: Millimeter Wave Radar: From Synthetic Aperture to Probabilistic Mapping](https://arxiv.org/abs/2607.10161) | arXiv 2026-07；Carnegie Mellon University Robotics Institute | ✅ [14 条轨迹数据入口、GPU 建图代码](https://github.com/rpl-cmu/rpm)；MIT；约 1.1 TB 数据在作者 Google Drive | 级联 FMCW 原始测量→合成孔径处理→概率占据图，提供雷达/LiDAR 对照及 A* 路径规划评测；10 条序列 Chamfer 距离优于 CFAR/Range–Azimuth 基线 | Embodied 导航、GS/GenAI 建图基线 | 方法本身非生成式 AI、非具身学习，**只收为开放平台**；规划是离线地图评测而非机器人闭环，数据体量大且依赖云盘长期可用性 |
 | [DeepSense 6G](https://www.deepsense6g.net/) | IEEE Communications Magazine 2023；Arizona State University | ◐ 多场景多模态数据与任务入口，研究许可 | 毫米波链路、RGB、GPS、LiDAR、雷达；波束、定位、阻塞 | Foundation、开放平台 | 更偏通信/ISAC，非纯雷达感知或机器人动作 |
 | [ColoRadar](https://arpg.colorado.edu/coloradar/) | IEEE RA-L 2022；University of Colorado Boulder | ✅ 3D FMCW 雷达、LiDAR、IMU 与轨迹 | 52 条序列、145 分钟以上，矿井/建筑/户外 | Embodied、GS、SLAM | 年份较早，缺语言、动作语义与长时任务结果 |
@@ -193,8 +196,8 @@
 | Radar-GS | 早中期 | RadarSplat、RaGS、GaussianCaR；HybridSim 当前只有论文/项目页，DiffRadar 可作实时物理 SLAM 基线 | 原始 RAD + Doppler + 动态 4DGS + 多径 + 在线更新尚未统一 | 以 4DRadar-GS、RadarSplat、DiffRadar、RF4D、HybridSim 为对照，增加真实时序、多径、Doppler loss、显存/FPS 评测；3DPS 仅作非 GS 物理基线 |
 | Radar-LLM | 早期 | mmWave-QA、HoloLLM 相关工具链、GRT | 语言是否真正贡献、证据 grounding、跨设备和长时记忆 | 无 LLM/随机 LLM/标签打乱/同参数专用网络四组最低消融，并报告拒答与数值物理一致性 |
 | Radar-VLM | 早期 | mmCLIP 有部分训练链；FM-Fi、SKD-4R、Weather-Robust 与 RLM 待开放 | 雷达 token 与视觉 embedding 的尺度/空间结构、真实 Radar-Text 规模 | 真实 4D 雷达—图像—语言检索 + 结构化 caption；用目标级 proposal 绑定每条语言证据 |
-| Radar-Embodied AI | 早中期 | MuseVLA、OmniVLA | 原始雷达 token 未进入 VLA、主动感知策略少、闭环数据不足 | 让智能体在 RGB 不确定时选择雷达，并同时优化任务成功率、传感成本、安全、延迟和拒识 |
-| 开放平台 | 中 | CUHK-X、K-Radar、MiliPoint、MuseVLA Dataset、MMVR、RT-Pose、RPM | 缺跨芯片、跨机器人、长轨迹、失败/接管与原始 ADC | 建立统一数据卡、许可证与划分；优先发布原始信号、标定、动作、任务结果和失败日志 |
+| Radar-Embodied AI | 早中期 | MuseVLA、OmniVLA、BatMobility（雷达流数据与部分代码） | 原始雷达 token 未进入 VLA、主动感知策略少、闭环数据不足；RCVLA 仍仅为开环规划 | 让智能体在 RGB 不确定时选择雷达，并同时优化任务成功率、传感成本、安全、延迟和拒识 |
+| 开放平台 | 中 | CUHK-X、K-Radar、MiliPoint、MuseVLA Dataset、MMVR、RT-Pose、RPM、BatMobility（数据许可待核） | 缺跨芯片、跨机器人、长轨迹、失败/接管与原始 ADC | 建立统一数据卡、许可证与划分；优先发布原始信号、标定、动作、任务结果和失败日志 |
 
 ### 3.2 三项优先研究主题
 
@@ -237,8 +240,8 @@
 | Radar-GS | RadarSplat、4DRadar-GS、RaGS、HybridSim | CaRaFe、RF4D、3D Point Splatting 只作邻接基线；4D radar 不等于 4DGS |
 | Radar-LLM | mmWave-QA、RadarLLM、mmExpert | 基础编码器与直接 LLM/Agent 分开统计 |
 | Radar-VLM | RLM、SKD-4R、Weather-Robust Scene Semantics、mmCLIP、FM-Fi | 无语言/视觉基础模型的常规融合不纳入；CLIP 教师蒸馏和雷达—文本对比对齐均须搜 |
-| Radar-Embodied AI | MuseVLA、OmniVLA、ActiveVital、FuseGrasp | 必须有机器人任务、动作闭环或主动感知 |
-| 开放平台 | CUHK-X、MiliPoint、K-Radar、MuseVLA Dataset、MMVR、RT-Pose、MMGait、RPM | 空仓库或只承诺发布不算开放平台；受协议限制的数据标◐ |
+| Radar-Embodied AI | MuseVLA、OmniVLA、ActiveVital、FuseGrasp、BatMobility | 区分真机闭环与 RCVLA 一类仅开环规划的前置能力 |
+| 开放平台 | CUHK-X、MiliPoint、K-Radar、MuseVLA Dataset、MMVR、RT-Pose、MMGait、RPM、BatMobility 数据 | 空仓库或只承诺发布不算开放平台；受协议限制或未注明许可的数据标◐ |
 
 若任一回归样例无法通过查询矩阵或官方分轨重新命中，下一轮必须扩充关键词、URL 命名空间或作者项目页来源。
 
@@ -255,7 +258,9 @@
 | [WACV 2026 Main](https://openaccess.thecvf.com/WACV2026?day=all) | **完整**；官方 all-papers 逐题检查 831 篇，仅主会 | [mmWEAVER](https://openaccess.thecvf.com/content/WACV2026/html/Monjur_mmWEAVER_Environment-Specific_mmWave_Signal_Synthesis_from_a_Photo_and_Activity_WACV_2026_paper.html) 待判主要贡献；milliMamba/SSMRadNet/IMKD/Graph Query Networks 为普通姿态、状态空间或融合检测，非六板块核心；非毫米波地质雷达/WiFi 工作排除。Workshops 尚未覆盖 |
 | [MobiSys 2026](https://sigmobile.org/mobisys/2026/accepted_papers/) | Main 与 Emerging Ideas 完整 | 独立 Companion/Workshop 若存在需另查 |
 | [MobiSys 2025](https://sigmobile.org/mobisys/2025/accepted_papers/) | 接收论文 42 篇完整 | 只复查状态 |
+| [ACM MobiSys 2023 Main](https://sigmobile.org/mobisys/2023/accepted-papers.html)（[官方日程](https://sigmobile.org/mobisys/2023/program.html)） | **完整**；官方 Accepted Papers 全表逐题核查并核对主会日程；不含独立 Posters/Demos/Workshops | mm3DFace 用 ConvNeXt/图像化人脸重建，但无 diffusion/flow、GS、语言或机器人动作；Fusang 为常规目标识别，SIGNiPHY 偏通信，均不计六板块核心 |
 | [MobiCom 2025 Main](https://www.sigmobile.org/mobicom/2025/accepted.html) | Summer/Winter 77 篇完整 | Workshops/Companion/Challenge 尚未覆盖 |
+| [ACM MobiCom 2023 Main](https://www.sigmobile.org/mobicom/2023/accepted.html)（[官方日程](https://sigmobile.org/mobicom/2023/program.html)） | **完整**；逐题检查 Summer/Winter 两轮全部主会接收论文，并与官方日程交叉核对；不含独立 Posters/Demos/Workshops | 补入 BatMobility 真机雷达—飞控闭环及其资源索引；MilliSign 主要验证被动标签读取，未展示无人机飞行控制闭环；mmGPE 是物理仿真+普通姿态网络而非 diffusion/flow；NeRF² 为邻接神经 RF 场，非 GS；RF-Search 待取全文确认自主搜索策略和实测 |
 | [MobiCom 2025 Posters](https://www.sigmobile.org/mobicom/2025/acceptedPoster.html) / [Demos](https://www.sigmobile.org/mobicom/2025/acceptedDemo.html) | Posters 51 项、Demos 30 项完整 | 仅在出现长文或实质代码时升级候选 |
 | [MobiCom 2026 Accepted Papers](https://www.sigmobile.org/mobicom/2026/accepted.html) | Summer 轮 29 篇完整；Winter 官方列表尚未发布，整届因此仍为部分覆盖 | GRADE 已纳入；WiCompass 为常规数据采集/HPE，RFDT 为物理可微 RF 孪生，均因未直接命中六板块核心而暂不纳入 |
 | [IJCAI 2025 Proceedings](https://www.ijcai.org/proceedings/2025/) | 完整；官方单页枚举 1,280 篇，含 Main、Special Tracks、Survey、Demo 等出版序列 | SDDiff 已存在；其余标题命中项为非雷达 Gaussian Splatting，未纳入 |
@@ -269,15 +274,15 @@
 | [ECCV 2026 DriveX Workshop Non-Archival](https://drivex-workshop.github.io/eccv2026/#accepted-papers) | **完整**；官方 Non-Archival Track 列表逐题核查；不等于正式 proceedings | RadarGen 已作为 ECCV 2026 Main 工作纳入，Workshop 展示不重复计数；其他标题未发现直接六板块雷达工作 |
 | CVPR 2026 Findings（`CVPR2026F`） | **部分／入口不可枚举**；mmWave-QA 官方 PDF 可访问，但本轮 `CVPR2026F?day=all` 返回 404，尚无法逐题全扫 | 下一轮交叉核对官方 program PDF、accepted list 与 CVF 独立 PDF 命名空间，不得视为 CVPR 主会已覆盖 |
 
-**下一轮优先来源**：① CVPR 2026 Findings：用 program/accepted list/CVF PDF 命名空间解决不可枚举问题；② [ICML 2026 PMLR 306](https://proceedings.mlr.press/v306/)：Cardio-mmFlow 已核，仍须逐题扫完整卷；③ SenSys 2025 与 MobiCom 2024 的 Workshop/Poster/Demo 独立分轨，及 ECCV 2024 Workshops。每轮仍须完整检查至少两个此前未覆盖的独立来源。
+**下一轮优先来源**：① CVPR 2026 Findings：用 program/accepted list/CVF PDF 命名空间解决不可枚举问题；② [ICML 2026 PMLR 306](https://proceedings.mlr.press/v306/)：Cardio-mmFlow 已核，仍须逐题扫完整卷；③ MobiCom/MobiSys 2023 的 Posters、Demos、Workshops 独立分轨，以及 SenSys 2025 的相应分轨。每轮仍须完整检查至少两个此前未覆盖的独立来源。
 
 ### 4.4 待复核清单
 
 | 类型 | 下一轮只需复核这些事项 |
 |---|---|
-| 可能升级的候选 | [RSG-VLM](https://drivex-workshop.github.io/eccv2026/)需查可读 PDF 与真实 4D 雷达输入；[mmMind-Bench](https://arxiv.org/abs/2608.04127)待实质数据/基线；[FlowM-mmWImager](https://doi.org/10.1109/TIM.2026.3712945)待全文；[RadarFlow](https://doi.org/10.1109/INFOCOM59046.2026.11571590)目前仅两页 Poster。[PRISM](https://github.com/mmwave-human/PRISM)代码已有，但全文、MIST 数据与出版状态未核，不升 GenAI 核心；[RoboTera](https://collaborate.princeton.edu/en/publications/robotera-non-contact-friction-sensing-for-robotic-grasping-via-wi/)待核 sub-THz 实际载频与全文；[mmReID](https://github.com/friendlyCamel/mmReID-Dataset)待核论文/仓库受试者数差异及数据许可。DiFF 的 IROS 正式卷、机构和无真值先验评测仍待核。 |
-| 开源状态观察 | **RISE 已由 ⏳ 升 ◐**：实质代码及四场景数据上线，但无明确许可证、权重与完整基准/原始 ADC；后续只在补齐这些资产时再升级。Radar3D-Rehab 数据/权重 CC0，但代码 LICENSE 为空；mm-ADL 数据可下但许可缺失，均标 ◐。Cardio-mmFlow、mmCLIP、M4Human、RadarLLM、4D-RaDiff、RadarGen、MMGait 等仅在实质资产变化时再调整。 |
-| 候选处置与边界 | **已纳入**：F 新增 [Radar3D-Rehab](https://doi.org/10.1038/s41597-026-07808-w)、[mm-ADL](https://zenodo.org/records/22405011)；**已存在/修订**：[RISE](https://github.com/kaichen-z/RISE)（仅开源状态变化，不算新论文），RF-Diffusion、mmWaveFlow；**暂缓**：PRISM、RoboTera、mmReID、RSG-VLM；**排除核心**：[mmE-Loc](https://arxiv.org/html/2502.14992)只有定位评测、未展示雷达驱动飞控闭环，[PanoRadar](https://arxiv.org/abs/2405.19516)无 VLM/语言共同空间，[WixUp](https://sensys.acm.org/2025/)为 Gaussian mixture 而非 Gaussian Splatting。 |
+| 可能升级的候选 | [RF-Search](https://doi.org/10.1145/3570361.3613305)待取得全文，核实是否有雷达引导的自主搜索控制；[PODM-mmHPE](https://doi.org/10.1109/JIOT.2025.3650083)与[Diff-HPE](https://doi.org/10.1109/JSEN.2025.3572253)官方摘要确认毫米波扩散，但目前缺可读全文，不能仅凭摘要入 GenAI 主表。[PRISM](https://github.com/mmwave-human/PRISM)待论文 PDF、MIST 数据和正式出版；[RoboTera](https://collaborate.princeton.edu/en/publications/robotera-non-contact-friction-sensing-for-robotic-grasping-via-wi/)待载频/全文；[RSG-VLM](https://drivex-workshop.github.io/eccv2026/)待雷达输入证据；[mmReID](https://github.com/friendlyCamel/mmReID-Dataset)待核样本数和数据许可。 |
+| 开源状态观察 | [RCVLA](https://arxiv.org/html/2609.32681)的 Cap4DR/OmniHD-QA 尚无实质数据入口，不列 F；[BatMobility](https://github.com/ConnectedSystemsLab/batmobility_ae)代码 Apache-2.0，但[Zenodo 数据](https://zenodo.org/records/8312500)许可空白、完整避障/飞控代码未开放，仍标 ◐。RISE 待完整基准、原始 ADC、权重与许可；Radar3D-Rehab、mm-ADL 待补代码/数据许可；其他旧条目仅在实质资产变化时调整。 |
+| 候选处置与边界 | **已纳入**：[BatMobility](https://batmobility.github.io/) E1 与 F 交叉索引、[RCVLA](https://arxiv.org/html/2609.32681) E2 开环规划；**已存在**：MuseVLA、OmniVLA、RF-Diffusion、mmWaveFlow，不重复计数；**暂缓**：RF-Search、PODM-mmHPE、Diff-HPE、PRISM；**排除核心**：[MilliSign](https://www.takuyasasatani.com/papers/iizuka2023mobicom.pdf)主要是无源毫米波标签/Root-MUSIC 读取，未展示飞行控制闭环；[mm3DFace](https://www.winlab.rutgers.edu/~yychen/daisylab/papers/mm3DFace%20Nonintrusive%203D%20Facial%20Reconstruction%20Leveraging%20mmWave%20Signals.pdf)为普通 ConvNeXt 人脸重建；[NeRF²](https://web.comp.polyu.edu.hk/csyanglei/data/files/nerf2-mobicom23.pdf)为神经 RF 场，非 3DGS。 |
 
 > 本简报是代表性范围综述而非穷尽式系统综述。AI 用于检索组织、字段抽取与中文概括；发表信息、方法结论和开源状态以论文正文及官方来源为准。
 
@@ -287,6 +292,7 @@
 
 | 日期 | 需要保留的变化 |
 |---|---|
+| 2026-10-26 | 历史补漏完整检查 ACM MobiCom 2023 Main 与 MobiSys 2023 Main：Radar-Embodied E1 新增 BatMobility（60/77 GHz FMCW 雷达真机接入 PX4 的无人机反馈控制，◐，代码/数据仅部分可复现），F 增其数据交叉索引；E2 补入近期预印本 RCVLA（4D 雷达—语言对齐与扩散轨迹规划，⏳；只验证开环规划，不计真机闭环）。mmGPE/NeRF²/MilliSign/mm3DFace 明确为边界或排除；PODM-mmHPE、Diff-HPE 因正文不可读先列待复核。简报目标目录已移入 Obsidian-Notes，自动维护路径同步修正。 |
 | 2026-10-12 | Radar-GenAI 的 RISE 从 ⏳ 升至 ◐：官方仓库现有实质处理、反演和扩散代码，四场景/12 轨迹数据子集可下载，但无许可证、权重、原始 ADC 或完整论文基准。开放平台 F 补入 Radar3D-Rehab（Scientific Data 2026，数据/权重 CC0、代码许可空缺）与 mm-ADL（Zenodo 2026-09，可下载但许可/基线不足），均标 ◐。首次完整检查 SenSys 2025 Main 与 MobiCom 2024 Main；RoboTera 载频待核，mmE-Loc/PanoRadar 不满足具身或 VLM 核心口径。 |
 | 2026-10-05 | Radar-GenAI 新增 DiFF（✅，但 milliFlow 使用真值径向先验、mmBody 有骨架辅助过滤）与 Cardio-mmFlow（◐；ICML 2026 正式 PMLR PDF/部分代码已上线，解除“全文不可读”暂缓）。完整回扫 SenSys 2024 Main 与 MobiSys 2024 Main：Radar-VLM 历史补漏 mmCLIP（◐）和 FM-Fi（❌）；LocGPT 经正文核实仅用 RFID/Wi-Fi/BLE，排除。F 新增 RPM（✅）原始雷达建图数据/工具链，只作开放平台，不误列具身学习或 Radar-GS 核心。 |
 | 2026-09-28 | Radar-GenAI 补入 RadarGen（◐）与 4D-RaDiff（❌）；F 新增 MMVR（✅）、RT-Pose（✅）、MMGait（◐），并将尚无实质开放资产的 mmMind-Bench 移回待复核。纠正 M4Human 发表年份/仓库（CVPR 2026）并将错误的 ✅ 下调为 ◐：代码和处理后雷达数据入口已开放，但原始数据仅部分上传。ECCV 2024 Main 与 SenSys 2023 Main 首次完整回扫，另分别核查 ECCV 2026 DriveX 的 Archival/Non-Archival 列表；MMGait 说明 CVPR 2026 Main 的标题检索遗漏风险。Cardio-mmFlow 在 ICML 2026 官方目录出现，但因全文不可读暂缓纳入。 |
