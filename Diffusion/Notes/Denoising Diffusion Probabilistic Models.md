@@ -12,7 +12,7 @@ state: "AI精读草稿，待人工复核"
 
 # Summary
 
-> **阅读范围与约定**：依据 Zotero 条目 `NXVYQIW2` 的 PDF 附件 `KHMFJI8E`，版本为 arXiv:2006.11239v2（2020-12-16），共 25 页；使用完整索引文本并对照原 PDF 页面。下文页码为 PDF 页码，与印刷页码一致。正文公式 (1)–(16)、附录公式 (17)–(26)、无编号数学定义及 Algorithms 1–4 均纳入。原文粗体向量统一写为普通数学字母，仍表示同维向量；原式省略的时间参数会明确说明。按本次阅读要求，全文不加入自主批判或自行提出的研究方向；`My Notes` 仅整理作者自己的贡献、局限与展望。这里的“最佳”“当时先进”均指论文发表时及论文所列实验范围。
+> **阅读范围与约定**：按本次阅读要求，全文不加入自主批判或自行提出的研究方向；`My Notes` 仅整理作者自己的贡献、局限与展望。这里的“最佳”“当时先进”均指论文发表时及论文所列实验范围。
 
 #### 研究背景
 
@@ -40,14 +40,14 @@ state: "AI精读草稿，待人工复核"
 
 #### 实验设置与评估口径
 
-| 项目 | 数据与划分/设置 | 指标或评估方式 | 来源 |
-|---|---|---|---|
-| CIFAR10 | 无条件生成，32 × 32；FID 默认参照训练集，另报告参照测试集的 FID；NLL 区分训练/测试 | IS ↑、FID ↓、NLL ↓（bits/dim）；IS 和 FID 用 50,000 张生成样本 | §4.1；附录 B，pp.5,15 |
-| LSUN Bedroom / Church / Cat | 各数据集 256 × 256；沿用既有生成建模数据处理与划分惯例 | FID ↓，50,000 张生成样本；StyleGAN2 评估代码 | 表 3；附录 B，pp.13,15 |
-| CelebA-HQ | 256 × 256，TensorFlow Datasets 提供的数据；论文未给独立 FID 表 | 生成、重建、插值、共享隐变量、近邻可视化 | 图 1、7–9、11–12；附录 B–D |
-| 扩散长度与噪声 | 全部实验 1,000 步；前向方差线性从 0.0001 增至 0.02 | 每次完整采样对应 1,000 次网络计算 | §4，p.5 |
-| 训练及选模 | 最终实验各训练一次，在训练过程中评估 | 报告训练过程中 FID 最低时的样本质量与似然 | 附录 B，p.15 |
-| 硬件 | TPU v3-8，作者称类似 8 张 V100 GPU | 速度与耗时见方法中的训练配置表 | 附录 B，p.14 |
+| 项目                          | 数据与划分/设置                                            | 指标或评估方式                                            | 来源                   |
+| --------------------------- | --------------------------------------------------- | -------------------------------------------------- | -------------------- |
+| CIFAR10                     | 无条件生成，32 × 32；FID 默认参照训练集，另报告参照测试集的 FID；NLL 区分训练/测试 | IS ↑、FID ↓、NLL ↓（bits/dim）；IS 和 FID 用 50,000 张生成样本 | §4.1；附录 B，pp.5,15    |
+| LSUN Bedroom / Church / Cat | 各数据集 256 × 256；沿用既有生成建模数据处理与划分惯例                    | FID ↓，50,000 张生成样本；StyleGAN2 评估代码                  | 表 3；附录 B，pp.13,15    |
+| CelebA-HQ                   | 256 × 256，TensorFlow Datasets 提供的数据；论文未给独立 FID 表    | 生成、重建、插值、共享隐变量、近邻可视化                               | 图 1、7–9、11–12；附录 B–D |
+| 扩散长度与噪声                     | 全部实验 1,000 步；前向方差线性从 0.0001 增至 0.02                 | 每次完整采样对应 1,000 次网络计算                               | §4，p.5               |
+| 训练及选模                       | 最终实验各训练一次，在训练过程中评估                                  | 报告训练过程中 FID 最低时的样本质量与似然                            | 附录 B，p.15            |
+| 硬件                          | TPU v3-8，作者称类似 8 张 V100 GPU                         | 速度与耗时见方法中的训练配置表                                    | 附录 B，p.14            |
 
 IS 为 Inception Score，FID 为 Fréchet Inception Distance，NLL 为负对数似然。论文提供的是变分界对应的码长上界时，下表保留“≤”。IS 的“±”按论文原表保留，不额外指定原文未说明的统计含义。表中“—”表示该项未报告；消融表中的“—”有特殊含义，另作说明。条件与无条件模型分开标识，训练集参照和测试集参照的 FID 也分开列出。
 
@@ -74,13 +74,13 @@ IS 为 Inception Score，FID 为 Fréchet Inception Distance，NLL 为负对数�
 | 无条件 | 本文：$L$，固定各向同性协方差 | 7.67 ± 0.13 | 13.51 | ≤ 3.70 | 3.69 |
 | 无条件 | 本文：$L_{\mathrm{simple}}$ | 9.46 ± 0.11 | 3.17 | ≤ 3.75 | 3.72 |
 
-| 补充对照（CIFAR10） | 报告值/由表计算的绝对差 | 单位与含义 | 来源 |
-|---|---|---|---|
-| 简化目标模型，以测试集为 FID 参照 | 5.24 | FID；不可当作训练集参照的同口径数值 | §4.1，p.5 |
-| 简化目标相对原始 $L$ 的 FID 差 | −10.34 | FID 绝对差，由 3.17 − 13.51 得到 | 表 1 |
-| 简化目标相对原始 $L$ 的测试码长上界差 | +0.05 | bits/dim，由 3.75 − 3.70 得到 | 表 1 |
-| 本文原始 $L$ 的测试/训练码长差 | 0.01 | bits/dim，由 3.70 − 3.69 得到 | 表 1 |
-| 本文简化目标的测试/训练码长差 | 0.03 | bits/dim，由 3.75 − 3.72 得到 | 表 1 |
+| 补充对照（CIFAR10）         | 报告值/由表计算的绝对差 | 单位与含义                     | 来源       |
+| --------------------- | ------------ | ------------------------- | -------- |
+| 简化目标模型，以测试集为 FID 参照   | 5.24         | FID；不可当作训练集参照的同口径数值       | §4.1，p.5 |
+| 简化目标相对原始 $L$ 的 FID 差  | −10.34       | FID 绝对差，由 3.17 − 13.51 得到 | 表 1      |
+| 简化目标相对原始 $L$ 的测试码长上界差 | +0.05        | bits/dim，由 3.75 − 3.70 得到 | 表 1      |
+| 本文原始 $L$ 的测试/训练码长差    | 0.01         | bits/dim，由 3.70 − 3.69 得到 | 表 1      |
+| 本文简化目标的测试/训练码长差       | 0.03         | bits/dim，由 3.75 − 3.72 得到 | 表 1      |
 
 作者的核心观察是：简化目标带来最好的样本质量，原始变分界则带来更短码长。论文的最佳无条件 FID 优于表中其他无条件结果，但条件 StyleGAN2 + ADA 的 FID 更低，且 IS 的排序并不完全相同。作者明确承认，模型的无损码长不如其他类型的似然生成模型；本节不把样本质量优势扩写成所有指标上的优势。（§4.1、§4.3）
 
@@ -100,14 +100,14 @@ IS 为 Inception Score，FID 为 Fréchet Inception Distance，NLL 为负对数�
 
 #### 噪声预测与简化目标的组合决定消融中的最佳样本质量
 
-| 预测对象 | 目标及逆向协方差 | IS ↑ | FID ↓ | 数据/来源 |
-|---|---|---|---|---|
-| 后验均值 $\tilde\mu$ | $L$，学习对角协方差 | 7.28 ± 0.10 | 23.69 | 无条件 CIFAR10；表 2，p.5 |
-| 后验均值 $\tilde\mu$ | $L$，固定各向同性协方差 | 8.06 ± 0.09 | 13.22 | 同上 |
-| 后验均值 $\tilde\mu$ | 无权重均值平方误差 | — | — | 同上；不稳定、样本差 |
-| 噪声 $\epsilon$ | $L$，学习对角协方差 | — | — | 同上；不稳定、样本差 |
-| 噪声 $\epsilon$ | $L$，固定各向同性协方差 | 7.67 ± 0.13 | 13.51 | 同上 |
-| 噪声 $\epsilon$ | $L_{\mathrm{simple}}$，噪声平方误差 | 9.46 ± 0.11 | 3.17 | 同上 |
+| 预测对象             | 目标及逆向协方差                     | IS ↑        | FID ↓ | 数据/来源               |
+| ---------------- | ---------------------------- | ----------- | ----- | ------------------- |
+| 后验均值 $\tilde\mu$ | $L$，学习对角协方差                  | 7.28 ± 0.10 | 23.69 | 无条件 CIFAR10；表 2，p.5 |
+| 后验均值 $\tilde\mu$ | $L$，固定各向同性协方差                | 8.06 ± 0.09 | 13.22 | 同上                  |
+| 后验均值 $\tilde\mu$ | 无权重均值平方误差                    | —           | —     | 同上；不稳定、样本差          |
+| 噪声 $\epsilon$    | $L$，学习对角协方差                  | —           | —     | 同上；不稳定、样本差          |
+| 噪声 $\epsilon$    | $L$，固定各向同性协方差                | 7.67 ± 0.13 | 13.51 | 同上                  |
+| 噪声 $\epsilon$    | $L_{\mathrm{simple}}$，噪声平方误差 | 9.46 ± 0.11 | 3.17  | 同上                  |
 
 原文表 2 说明，空缺项训练不稳定，生成样本差到分数超出表中合理展示范围，不是零分。按照作者对消融的解释：直接预测后验均值时，原始变分界有效，而简单去掉其权重并不能复制噪声预测的效果；固定方差并使用原始变分界时，两种预测参数化的结果相近；噪声预测与简化目标结合，才得到这组实验中的最佳样本质量。学习逆向方差在作者实验中导致不稳定或较差结果。（§4.2，p.6）
 
@@ -182,11 +182,11 @@ IS 为 Inception Score，FID 为 Fréchet Inception Distance，NLL 为负对数�
 
 #### 总体架构
 
-DDPM 是一个潜变量生成模型。原图为 $x_0$，其数据分布为 $q(x_0)$；$x_1,\ldots,x_T$ 是与图像**维度相同**的潜变量，不是降维编码。对彩色图像，可将它们看作具有 $H\times W\times3$ 个坐标的张量，论文用 $D$ 表示数据维数。$t$ 是离散扩散时间，$T$ 是总步数，$\theta$ 是逆向网络参数；$I$ 是对应维度的单位矩阵。（§2，p.2）
+DDPM 是一个潜变量生成模型。原图为 $x_0$，其数据分布为 $q(x_0)$；$x_1,\ldots,x_T$ 是与图像**维度相同**的潜变量。对彩色图像，可将它们看作具有 $H\times W\times3$ 个坐标的张量，论文用 $D$ 表示数据维数。$t$ 是离散扩散时间，$T$ 是总步数，$\theta$ 是逆向网络参数；$I$ 是对应维度的单位矩阵。
 
 ![图 2：前向与逆向链](<Assets/Denoising Diffusion Probabilistic Models/figure-2-aee5e07a80.png>)
 
-图 2（原文 Figure 2，p.2）：实线是从噪声向图像的逆向生成，虚线是给数据加噪的前向过程。图中的链从左至右是 $x_T\to\cdots\to x_t\to x_{t-1}\to\cdots\to x_0$；两条相邻转移分别记为 $p_\theta(x_{t-1}\mid x_t)$ 与 $q(x_t\mid x_{t-1})$。
+图：实线是从噪声向图像的逆向生成，虚线是给数据加噪的前向过程。图中的链从左至右是 $x_T\to\cdots\to x_t\to x_{t-1}\to\cdots\to x_0$；两条相邻转移分别记为 $p_\theta(x_{t-1}\mid x_t)$ 与 $q(x_t\mid x_{t-1})$。
 
 潜变量边缘化和起始先验在原文中无编号：
 
@@ -260,8 +260,8 @@ $\epsilon$ 与 $x_0$ 具有相同维度；它是这次闭式采样使用的标�
 $$
 \begin{aligned}
 \mathbb E[-\log p_\theta(x_0)]
-&\leq \mathbb E_q\!\left[-\log\frac{p_\theta(x_{0:T})}{q(x_{1:T}\mid x_0)}\right]\\
-&=\mathbb E_q\!\left[-\log p(x_T)-\sum_{t\geq1}\log\frac{p_\theta(x_{t-1}\mid x_t)}{q(x_t\mid x_{t-1})}\right]
+&\leq \mathbb E_q\!\left[-\log\frac{p_\theta(x_{0:T})}{q(x_{1:T}\mid x_0)}\right]
+=\mathbb E_q\!\left[-\log p(x_T)-\sum_{t\geq1}\log\frac{p_\theta(x_{t-1}\mid x_t)}{q(x_t\mid x_{t-1})}\right]
 =:L.
 \end{aligned}
 \tag{3}
@@ -298,8 +298,8 @@ $$
 \begin{aligned}
 \tilde\mu_t(x_t,x_0)
 &:=\frac{\sqrt{\bar\alpha_{t-1}}\,\beta_t}{1-\bar\alpha_t}x_0
-+\frac{\sqrt{\alpha_t}(1-\bar\alpha_{t-1})}{1-\bar\alpha_t}x_t,\\
-\tilde\beta_t&:=\frac{1-\bar\alpha_{t-1}}{1-\bar\alpha_t}\beta_t.
++\frac{\sqrt{\alpha_t}(1-\bar\alpha_{t-1})}{1-\bar\alpha_t}x_t,\quad
+\tilde\beta_t:=\frac{1-\bar\alpha_{t-1}}{1-\bar\alpha_t}\beta_t.
 \end{aligned}
 \tag{7}
 $$
@@ -329,10 +329,10 @@ $\beta_t$ 从首端到末端线性增加。作者选择这些值是为了相对�
 <!-- source-eq: fixed-variance -->
 $$
 \begin{aligned}
-\Sigma_\theta(x_t,t)&=\sigma_t^2I,\\
-p_\theta(x_{t-1}\mid x_t)&=\mathcal N\!\left(x_{t-1};\mu_\theta(x_t,t),\sigma_t^2I\right),\\
-\sigma_t^2&=\beta_t
-\quad\text{或}\quad
+\Sigma_\theta(x_t,t)&=\sigma_t^2I,\quad
+p_\theta(x_{t-1}\mid x_t)=\mathcal N\!\left(x_{t-1};\mu_\theta(x_t,t),\sigma_t^2I\right),\quad
+\sigma_t^2=\beta_t
+\text{或}
 \sigma_t^2=\tilde\beta_t=\frac{1-\bar\alpha_{t-1}}{1-\bar\alpha_t}\beta_t.
 \end{aligned}
 $$
@@ -373,8 +373,8 @@ L_{t-1}-C
 =\mathbb E_{x_0,\epsilon}\!\Bigg[
 \frac{1}{2\sigma_t^2}\Bigg\lVert
 &\tilde\mu_t\!\left(x_t(x_0,\epsilon),
-\frac{1}{\sqrt{\bar\alpha_t}}\left(x_t(x_0,\epsilon)-\sqrt{1-\bar\alpha_t}\,\epsilon\right)\right)\\
-&-\mu_\theta(x_t(x_0,\epsilon),t)
+\frac{1}{\sqrt{\bar\alpha_t}}\left(x_t(x_0,\epsilon)-\sqrt{1-\bar\alpha_t}\,\epsilon\right)\right)
+-\mu_\theta(x_t(x_0,\epsilon),t)
 \Bigg\rVert^2\Bigg].
 \end{aligned}
 \tag{9}
@@ -409,8 +409,7 @@ $$
 \begin{aligned}
 \mu_\theta(x_t,t)
 &=\tilde\mu_t\!\left(x_t,
-\frac{1}{\sqrt{\bar\alpha_t}}\left(x_t-\sqrt{1-\bar\alpha_t}\,\epsilon_\theta(x_t)\right)\right)\\
-&=\frac{1}{\sqrt{\alpha_t}}\left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon_\theta(x_t,t)\right).
+\frac{1}{\sqrt{\bar\alpha_t}}\left(x_t-\sqrt{1-\bar\alpha_t}\,\epsilon_\theta(x_t)\right)\right)=\frac{1}{\sqrt{\alpha_t}}\left(x_t-\frac{\beta_t}{\sqrt{1-\bar\alpha_t}}\epsilon_\theta(x_t,t)\right).
 \end{aligned}
 \tag{11}
 $$

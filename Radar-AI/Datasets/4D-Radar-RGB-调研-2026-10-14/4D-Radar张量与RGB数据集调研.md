@@ -37,10 +37,10 @@ r=距离,\ \theta=方位角,\ \phi=俯仰角,\ v=多普勒速度
 
 ## 2. 优先名单
 
-| 优先级 | 数据集、团队与发表 | 场景与规模 | 完整 4D 张量情况 | RGB / LiDAR / Radar 点云 | 获取及主要成本 |
-|---|---|---|---|---|---|
-| **1，A1** | **K-Radar**；KAIST AVELab；**NeurIPS 2022 Datasets and Benchmarks** | 道路驾驶、多天气；约 35K 帧，58 序列 | 完整 DRAE 功率张量；`64 × 256 × 107 × 37` | RGB ✓；LiDAR ✓；Radar 点云 ✓，由张量预处理得到 | 完整张量走官方服务器或硬盘；预留 16 TB 级硬盘。普通网盘包不等于完整张量 |
-| **2，A2** | **RT-Pose**；华盛顿大学 IPL、成功大学；**ECCV 2024** | 室内外人体活动；72K 帧，240 序列，40 场景 | 官方 ADC→复数 DRAE→DZYX 流程；`64 × 256 × 128 × 32`，再转 `64 × 32 × 128 × 256` | 双目 RGB ✓；LiDAR ✓；Radar 点云可由处理流程生成 | 原始下载约 1.2 TB；官方完整展开流程约 41 TB；需要 MATLAB 和 Python |
+| 优先级      | 数据集、团队与发表                                                         | 场景与规模                      | 完整 4D 张量情况                                                            | RGB / LiDAR / Radar 点云            | 获取及主要成本                                         |
+| -------- | ----------------------------------------------------------------- | -------------------------- | --------------------------------------------------------------------- | --------------------------------- | ----------------------------------------------- |
+| **1，A1** | **K-Radar**；KAIST AVELab；**NeurIPS 2022 Datasets and Benchmarks** | 道路驾驶、多天气；约 35K 帧，58 序列     | 完整 DRAE 功率张量；`64 × 256 × 107 × 37`                                    | RGB ✓；LiDAR ✓；Radar 点云 ✓，由张量预处理得到 | 完整张量走官方服务器或硬盘；预留 16 TB 级硬盘。普通网盘包不等于完整张量         |
+| **2，A2** | **RT-Pose**；华盛顿大学 IPL、成功大学；**ECCV 2024**                          | 室内外人体活动；72K 帧，240 序列，40 场景 | 官方 ADC→复数 DRAE→DZYX 流程；`64 × 256 × 128 × 32`，再转 `64 × 32 × 128 × 256` | 双目 RGB ✓；LiDAR ✓；Radar 点云可由处理流程生成 | 原始下载约 1.2 TB；官方完整展开流程约 41 TB；需要 MATLAB 和 Python |
 
 来源：[K-Radar 会议论文](https://papers.nips.cc/paper_files/paper/2022/hash/185fdf627eaae2abab36205dcd19b817-Abstract-Datasets_and_Benchmarks.html)、[数据准备说明](https://github.com/kaist-avelab/K-Radar/blob/main/docs/dataset.md)；[RT-Pose ECCV 论文](https://www.ecva.net/papers/eccv_2024/papers_ECCV/papers/07989.pdf)、[作者仓库](https://github.com/Andy-Cheng/RT-POSE)、[官方处理说明](https://github.com/Andy-Cheng/RT-POSE/blob/main/data_processing/README.md)、[数据卡](https://huggingface.co/datasets/uwipl/RT-Pose)。
 

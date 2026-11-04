@@ -1,13 +1,13 @@
 ---
 title: "RIGS: Radar-Informed Gaussian Splatting for Uncertainty-Aware 3D Occupancy and Motion Prediction"
-citekey: "hanRIGSRadarInformedGaussian"
-zotero: "zotero://select/library/items/KMX734EW"
+citekey: hanRIGSRadarInformedGaussian
+zotero: zotero://select/library/items/KMX734EW
 doi: ""
 year: 2026
-journal: "European Conference on Computer Vision（Zotero 记录；本地 PDF 未提供正式出版信息）"
-code: "https://github.com/hanzy21/RIGS"
-institution: "Tsinghua University; University of Michigan"
-state: "AI精读草稿，待人工复核"
+journal: European Conference on Computer Vision
+code: https://github.com/hanzy21/RIGS
+institution: Tsinghua University; University of Michigan
+state: AI精读草稿，待人工复核
 ---
 
 # Summary
