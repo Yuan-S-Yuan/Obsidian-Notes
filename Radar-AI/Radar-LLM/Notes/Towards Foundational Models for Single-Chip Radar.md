@@ -88,7 +88,7 @@ GRT 相较于仅使用 ColoRadar 训练的两种基线模型，实现了显著�
 
 所有设置固定为 64 个 Doppler bin 与 256 个 range bin。测试集不是随机抽帧：室内按建筑划分，室外按连续区域划分，自行车按骑行路线划分，以减少相邻视频帧泄漏导致的虚高结果。
 #### 输入处理与 GRT 架构
-![[figure-4-p5.png]]
+![[Radar-AI/Radar-GenAI/Assets/RaLD/figure-4-p5.png]]
 论文仍采用原始Transformer和Vision Transformer的直接改编版本（标准的编码器-解码器Transformer网络架构），以专注于衡量雷达Transformer的基本性质。原始 I/Q 数据轴为（slow time, TX, RX, fast time）。4D FFT 后得到：
 $$
 X\in\mathbb{C}^{256\times64\times8\times2}

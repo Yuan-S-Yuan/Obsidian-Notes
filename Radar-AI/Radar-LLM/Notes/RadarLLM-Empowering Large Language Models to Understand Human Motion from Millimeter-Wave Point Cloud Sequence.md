@@ -142,7 +142,7 @@ $$
    $r$ 为时间维下采样率。
 3. **生成自然语言运动描述。** 训练条件式 Radar-aware Language Model，使其根据离散雷达语义 token 生成对应的文本序列。
 
-![[figure-3-p4.png]]
+![[Radar-AI/Radar-GenAI/Assets/RaLD/figure-3-p4.png]]
 
 整体架构可概括为：
 
