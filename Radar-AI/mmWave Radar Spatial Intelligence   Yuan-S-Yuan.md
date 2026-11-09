@@ -1,7 +1,7 @@
 ## 目标实现效果
 
 ## 相关实现条件
-### RF Heatmap
+
 ## 参考技术项目
 ### 3DGS
 #### RIGS: GS表征为视觉和雷达进行多模态融合与交互提供了具有物理意义的显式三维空间锚点 [[RIGS- Radar-Informed Gaussian Splatting for Uncertainty-Aware 3D Occupancy and Motion Prediction]]
