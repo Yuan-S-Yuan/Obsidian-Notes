@@ -15,17 +15,20 @@ state: "AI精读草稿，待人工复核"
 #### 研究背景
 
 随着AIGC在计算机视觉和自然语言处理领域大放异彩，其在无线领域的潜力近年来也逐渐显现。现有的射频数据生成模型大致可分为两大类:
+
 - **基于环境建模的生成模型**：该方法利用LiDAR点云或视频素材来构建详细的环境三维模型。随后，它采用射线追踪等物理模型来模拟射频信号与周围环境如何相互作用。但该方法**未能充分考虑目标的材质和属性会如何影响射频信号传播，获得精度与射频信号波长相匹配的三维模型仍然是一项挑战，并会显著提高系统开支**；近期的一些研究使用神经辐射场或者3DGS对射频复杂环境进行隐式或显式建模来估计信号传播，但这**需要固定接收机(Rx)**，从而使为无线通信系统或人体运动识别等任务生成关键时间序列数据变得复杂。
 - **数据驱动概率生成模型**：当前的创新主要利用生成对抗网络(GAN)和变分自编码器(VAE)等模型来扩充射频数据集。本质上，这些模型学习训练数据中的分布，然后生成遵循该分布的新射频数据。然而，这些模型**主要侧重于扩展特征级分布，并且由于其受限的表示能力，难以精确生成原始射频信号**。此外，它们中的大多数**都针对特定任务而设计，配有专用的损失函数和深度神经网络架构，从而限制了其通用性**。另一方面，由于生成器与判别器之间的拉锯战，生成对抗网络的训练出了名地不稳定。
 #### 研究问题
 
 扩散模型其独特的噪声添加（即加噪）与去除（即去噪）迭代过程能够精准捕捉复杂的原始数据分布，并且其训练过程简单直接，避免了模式崩溃或收敛困难等典型问题。然而，将现有的扩散模型迁移到射频领域，面临着由射频信号特性带来的一些重大挑战：
+
 - **时间序列**：射频信号能够捕获目标运动以及环境/信道随时间变化等**动态细节**，而不同于静态图像。为单图像生成设计的扩散模型难以合成射频信号序列。 
 - **频域**：关键的射频细节（例如多普勒频移、Chrip) 嵌入在频域中。尽管近期的视频扩散模型可以创建时间序列，但它们主要关注空间域（例如逐像素亮度）丢弃了频域中的丰富信息。
 - **数值域**：射频数据是复值的，包含幅度和相位读数。现有扩散模型仅关注幅度（例如光强），但相位数据由于其在无线系统中的关键作用而不能被忽视。
 #### 核心思路
 
 为克服上述挑战，该工作通过重新审视理论基础、整体 DNN 架构和详细算子设计，将现有的基于去噪的扩散模型扩展至时频域，使 RF‐Diffusion 能够生成多样化、高质量的时间序列射频数据。 
+
 - **时频扩散理论**：提出时频扩散 (TFD) 理论, 作为一种新颖范式，用于指导扩散模型在时域和频域中提取并利用射频信号的特征。
 - **分层扩散Transformer设计**：进一步重新设计现有基于去噪的扩散模型的深度神经网络，使其与TFD兼容。由此得到的DNN被命名为分层扩散Transformer (HDT)，从自顶向下的视角融合了(i) 一种分层架构, 通过解耦射频数据的时空维度来充分揭示时频细节；(ii) 利用增强 Transformer 提取射频特征的基于注意力的扩散模块；以及(iii) 一种用于编码信号强度和相位信息的复值设计。
 
@@ -136,13 +139,10 @@ $$
 
 ![图1](<Radar-AI/Radar-GenAI/Assets/RF-Diffusion/figure-1-p3.png>)
 
-图 1（原文 Figure 1，PDF 第 3 页）：正向交替进行频谱模糊和时域加噪；逆向由网络预测后验均值，再加上预定后验噪声逐步生成。
-
-生成对象是复数信号矩阵，Wi-Fi 实验使用 CSI，不应将“raw RF”泛化为所有硬件上的原始 ADC 波形。方法没有图像、LiDAR 或姿态教师，条件来自采集标签或已观测 CSI。连续信号直接进入网络，不涉及离散 token 化；每次生成固定长度的整段序列。以下先忠实记录原文公式，再在末节集中列出数学疑点。
-
+在正向加噪过程中，交替进行频谱模糊和时域加噪；逆向去噪过程，HDT 被用作学习恢复过程的参数化模型，它将高斯噪声与频谱模糊解耦，分别在空间去噪和时频去模糊阶段对其进行有效处理。在训练过程中，HDT 以受损信号 $x_t$ 作为模型输入，并使用前一扩散步骤的信号 $x_{t −1}$ 来监督输出。训练完成后，RF-Diffusion能够将完全退化的噪声迭代地转换回特定类型的信号。
 #### 前向时频破坏过程
 
-§3.1（PDF p.4）把信号写为 $x\in\mathbb C^{M\times N}$，$M$ 表示单个时间样本的空间/通道维，$N$ 为时间维；扩散步 $t$ 与物理时间位置 $n$ 是不同索引。所有信号与权重乘法默认为逐元素，并在空间维广播。
+把信号写为 $x\in\mathbb C^{M\times N}$，$M$ 表示单个时间样本的空间/通道维，$N$ 为时间维；扩散步 $t$ 与物理时间位置 $n$ 是不同索引。所有信号与权重乘法默认为逐元素，并在空间维广播。
 
 <!-- source-eq: forward-defs -->
 $$
@@ -152,19 +152,21 @@ x_0\sim q(x_0),\quad \varepsilon\sim\mathcal{CN}(0,I),\quad
 \gamma_t=\sqrt{\alpha_t}g_t,\quad \sigma_t=\sqrt{1-\alpha_t}.
 $$
 
-沿时间维进行 Fourier 变换，使用高斯核 $G_t$ 对频谱循环卷积；逆变换后叠加复高斯噪声：
+**频谱模糊**：沿时间维进行 Fourier 变换，使用高斯核 $G_t$ 对频谱循环卷积得到模糊频谱。**时间序列噪声**：逆变换后叠加复高斯噪声并与预定义参数进行加权求和。
 
 <!-- source-eq: eq-1 -->
 $$
 x_t=\sqrt{\alpha_t}\mathcal F^{-1}\!\left(G_t*\mathcal F(x_{t-1})\right)+\sqrt{1-\alpha_t}\varepsilon.\tag{1}
 $$
 
-卷积定理将频域模糊变成时域加权，从而避免每次训练都执行完整的逐步破坏链：
+根据信号处理中频域卷积等于时域相乘的定理，将频域模糊变成时域加权，从而避免每次训练都执行完整的逐步迭代去噪：
 
 <!-- source-eq: convolution -->
 $$
 \mathcal F^{-1}\!\left(G_t*\mathcal F(x_{t-1})\right)=\mathcal F^{-1}(G_t)x_{t-1}=g_tx_{t-1}.
 $$
+
+令 $\gamma_t$ 和 $\sigma_t$ 分别表示信号 $x_{t-1}$ 的权重和第 $t$ 步添加噪声的标准差：
 
 <!-- source-eq: eq-2 -->
 $$
@@ -172,7 +174,7 @@ x_t=\sqrt{\alpha_t}g_tx_{t-1}+\sqrt{1-\alpha_t}\varepsilon
 =\gamma_tx_{t-1}+\sigma_t\varepsilon.\tag{2}
 $$
 
-需统一 FFT 与卷积归一化约定。不同时间位置有不同 $g_t$，因此累计噪声不是所有位置共享的单一方差。原文随后写出：
+由于前向过程是马尔可夫链，通过递归应用式2并结合重参数化技巧，可得到原始信号与退化信号之间的关系：
 
 <!-- source-eq: eq-3 -->
 $$
@@ -181,20 +183,23 @@ x_t=\bar\gamma_t x_0+
 =\bar\gamma_t x_0+\bar\sigma_t\varepsilon.\tag{3}
 $$
 
+由于 $\alpha_t$ 和 $g_t$ 是对应于噪声与模糊调度策略的预定义超参数，所以任意 $\bar\gamma_t$ 和 $\bar\sigma_t$ 均为常数系数，表示原始信号的权重和添加噪声的标准差：
+
 <!-- source-eq: cumulative-defs -->
 $$
 \bar\gamma_t=\prod_{s=1}^{t}\gamma_s,\qquad
 \bar\mu_t=\bar\gamma_t x_0,\qquad
-\bar\sigma_t=\sum_{s=1}^{t}\sqrt{1-\alpha_s}\frac{\bar\gamma_t}{\bar\gamma_s}
-\quad\text{（原文定义，存在疑点）}.
+\bar\sigma_t=\sum_{s=1}^{t}\sqrt{1-\alpha_s}\frac{\bar\gamma_t}{\bar\gamma_s}.
 $$
+
+从概率原理上来说，本质上 $x_t$ 服从以 $x_0$ 为条件的非各向同性高斯分布：
 
 <!-- source-eq: eq-4 -->
 $$
 q(x_t\mid x_0)=\mathcal{CN}(x_0;\bar\mu_t,\bar\sigma_t^2 I).\tag{4}
 $$
 
-式 (4) 原文在密度自变量处写 $x_0$，按左侧语义应为 $x_t$；非各向同性协方差应理解为按时间位置排列的对角权重，而非一个标量乘单位矩阵。
+可以证明，随着扩散步骤 $t$ 增加，原始信号逐渐被消除，并 $x_t$ 最终收敛到闭式噪声分布：
 
 <!-- source-eq: eq-5 -->
 $$
@@ -205,15 +210,11 @@ $$
 
 <!-- source-eq: terminal-def -->
 $$
-\bar\sigma_T=\sum_{t=1}^{T}\left(\sqrt{1-\alpha_t}\frac{\bar\gamma_T}{\bar\gamma_t}\right)\varepsilon
-\quad\text{（原文式 (5) 下的写法）}.
+\bar\sigma_T=\sum_{t=1}^{T}\left(\sqrt{1-\alpha_t}\frac{\bar\gamma_T}{\bar\gamma_t}\right)\varepsilon.
 $$
-
-原文式 (5) 下又把 $\bar\sigma_T$ 写成含 $\varepsilon$ 的和，与其“预定标准差”的定义冲突。式 (3) 的重复噪声记号、累计标准差及有限步终态近似，需要结合附录核查；不能把本节当成无条件严格证明。
-
 #### 反向恢复与后验均值学习
 
-§3.2（PDF pp.4–5）先将分布拟合写成最大似然：
+为了学习参数化分布，一种有效的方法是使其KL散度最小化：
 
 <!-- source-eq: eq-6 -->
 $$
@@ -224,14 +225,14 @@ $$
 \end{aligned}\tag{6}
 $$
 
-原文通过变分下界，把目标简写为逐步后验匹配（省略完整 ELBO 的时间求和、边界项）：
+但 $q(x_0)$ 通常难以计算，因此 $\mathbb E_{q(x_0)}[\log p_\theta(x_0)]$ 无法显式表达。基于DDPM的工作，通过最大化变分下界，把目标转换为逐步后验匹配，即重建原始数据分布的问题可以转化为拟合反向过程的问题：
 
 <!-- source-eq: eq-7 -->
 $$
 \theta=\arg\min_\theta D_{\mathrm{KL}}\!\left(q(x_{t-1}\mid x_t,x_0)\Vert p_\theta(x_{t-1}\mid x_t)\right).\tag{7}
 $$
 
-给定真实干净样本与当前破坏样本，后验仍是高斯，其均值充当监督目标：
+基于贝叶斯定理，证明给定真实干净样本与当前破坏样本，$q(x_{t-1}\mid x_t,x_0)$ 仍是关于 $x_{t-1}$ 的高斯分布，其均值充当监督目标：
 
 <!-- source-eq: eq-8 -->
 $$
@@ -242,12 +243,14 @@ q(x_{t-1}\mid x_t,x_0)&\sim\mathcal{CN}(x_{t-1};\tilde\mu_{t-1},\tilde\sigma_{t-
 \end{aligned}\tag{8}
 $$
 
+假设 $p_\theta(x_{t-1}\mid x_t)$ 是一个高斯马尔可夫过程：
+
 <!-- source-eq: eq-9 -->
 $$
 p_\theta(x_{t-1}\mid x_t)\sim\mathcal{CN}(x_{t-1};\mu_\theta(x_t),\sigma_\theta^2(x_t)I).\tag{9}
 $$
 
-网络预测的是后验均值，不是标准 DDPM 中常见的噪声预测。采样时将网络方差固定为解析后验方差；原文 KL 简化为：
+式7中两个高斯分布的 KL 散度简化为：
 
 <!-- source-eq: eq-10 -->
 $$
@@ -255,15 +258,15 @@ D_{\mathrm{KL}}\!\left(q(x_{t-1}\mid x_t,x_0)\Vert p_\theta(x_{t-1}\mid x_t)\rig
 =\mathbb E_{q(x_0)}\!\left[\frac{1}{2\tilde\sigma_t^2}\lVert\tilde\mu_{t-1}-\mu_\theta(x_t)\rVert^2\right]+C.\tag{10}
 $$
 
-式 (10) 的 $\tilde\sigma_t$ 与式 (8) 的 $\tilde\sigma_{t-1}$ 索引不一致；在对角非均匀协方差下应按坐标加权，复高斯常数还取决于方差约定。这里保留原式，不把原文省略步骤解释为已证等价。
+参数化模型的优化可以通过最小化均值之间的均方误差（MSE）来实现，换言之，如果一个模型能够根据当前扩散步骤的输入推断出前一步的均值，那么它就能胜任数据生成任务。
 
 #### 条件生成与采样
 
 ![图2](<Radar-AI/Radar-GenAI/Assets/RF-Diffusion/figure-2-p5.png>)
 
-图 2（原文 Figure 2，PDF 第 5 页）：条件对应不同数据子分布，逆向轨迹由条件引导。此图是机制示意，不是未见条件组合泛化的实测证明。
+条件输入 $c$ 定义了具体的场景，包括各种房间、收发机部署、人体活动类型和信号带宽。 该输入引导生成过程生成与条件分布 $p_θ (x |c)$ 一致的数据。
 
-§3.3 中条件 $c$ 可是场景标签，也可是在信道任务中编码后的上行 CSI。前向核没有显式用条件改变噪声日程；给定 $x_0$ 后添加 $c$ 更多是条件分布记号。原文条件目标的括号有歧义，以下将 $c$ 放到逆向分布条件内，表达其意图：
+将条件 $c$ 直接同时纳入前向过程式4和反向过程式8，并分别得到 $q(x_t |x_0, c)$ 和 $q(x_{t −1}|x_t, x_0, c)$。然后,通过结合式7和式10，优化可写为：
 
 <!-- source-eq: eq-11 -->
 $$
@@ -273,21 +276,34 @@ $$
 \end{aligned}\tag{11}
 $$
 
-训练 Algorithm 1：抽取带条件的真实样本，均匀抽扩散步，再抽复高斯噪声；直接构造 $x_t$，利用 $x_0,x_t$ 算出解析后验均值，最小化回归误差。所有网络共同训练，论文没有冻结教师、分类器引导或 classifier-free guidance 的实际实现说明。式 (11) 去掉式 (10) 的权重应视为简化训练目标，而不是天然严格等价。
+##### Algorithm 1：RF-Diffusion Training
 
-采样 Algorithm 2 从预定噪声终态开始，循环调用均值网络：
+**Input:** Dataset following $x \sim q(x)$ with condition $c$  
+**Output:** Trained model $\mu_\theta$
 
-<!-- source-eq: sampling -->
-$$
-\begin{aligned}
-t&\sim\operatorname{Uniform}\{1,\ldots,T\}\quad\text{（训练）},\\
-x_T&=\bar\sigma_T\varepsilon,\quad\varepsilon\sim\mathcal{CN}(0,I),\\
-\sigma_\theta&=\tilde\sigma_{t-1},\qquad
-x_{t-1}=\mu_\theta(x_t,c)+\tilde\sigma_{t-1}\varepsilon_t,\quad t=T,\ldots,1.
-\end{aligned}
-$$
+1. Set hyperparameters $T$, $\alpha_t$ and $g_t$.
+2. **while** $\mu_\theta$ not converged **do**
+3. &emsp;Sample $x_0 \sim q(x_0)$ with condition $c$ from dataset.
+4. &emsp;Sample diffusion step $t \in \operatorname{Uniform}(1,\ldots,T)$.
+5. &emsp;Sample noise $\epsilon \sim \mathcal{CN}(0,I)$.
+6. &emsp;Get $x_t = \bar{\gamma}_t x_0 + \bar{\sigma}_t\epsilon$. （Eqn. 3）
+7. &emsp;Calculate $\tilde{\mu}_{t-1}$ based on $x_0$ and $x_t$. （Eqn. 8）
+8. &emsp;Minimize $\left\|\tilde{\mu}_{t-1}-\mu_\theta\left(x_t(x_0,t,\epsilon),c\right)\right\|^2$. （Eqn. 11）
+9. **end while**
+---
+##### Algorithm 2：RF-Diffusion Sampling
 
-这里给逐步新噪声加下标以消除歧义；原算法只在循环前显式采样一次噪声，循环内却要求逐步条件采样，复现时需核对实际实现。训练可访问 $x_0$ 以构造目标，推理只能访问当前状态与条件，这属于正常监督方式；真正需要检查的是有限步终态与初始先验是否匹配。
+**Input:** Trained model $\mu_\theta$, condition $c$  
+**Output:** Generated sample $x_0$
+
+1. Set hyperparameters $T$, $\alpha_t$ and $g_t$.
+2. Sample noise $\epsilon \sim \mathcal{CN}(0,I)$.
+3. Let $x_T = \bar{\sigma}_T\epsilon$. （Eqn. 5）
+4. **for** $t = T,\ldots,1$ **do**
+5. &emsp;Get model output $\mu_\theta(x_t,c)$, and let $\sigma_\theta = \tilde{\sigma}_{t-1}$.
+6. &emsp;Sample $x_{t-1} \sim p_\theta(x_{t-1}\mid x_t)$ with $\mu_\theta$ and $\sigma_\theta$, which means let $x_{t-1} = \mu_\theta(x_t,c) + \sigma_\theta\epsilon$. （Eqn. 9）
+7. **end for**
+8. **return** $x_0$
 
 #### 分层架构与注意力扩散块
 
