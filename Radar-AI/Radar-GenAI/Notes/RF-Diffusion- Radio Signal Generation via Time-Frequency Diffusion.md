@@ -321,43 +321,36 @@ x_t^{(n)}=\bar\gamma_t^{(n)}x_0^{(n)}+\bar\sigma_t^{(n)}\varepsilon^{(n)},\qquad
 $$
 
 对每个样本进行单独处理会忽略由频谱模糊引起的时间加权效应。因此，处理后的结果被拼接为 $\hat\mu$ ，并作为时频去模糊模块的序列输入，旨在估计均值 $\tilde\mu_{t-1}$。
-#### 复数运算模块
+#### 复数注意力模块
 
-§4.3（PDF p.7）用 Hermitian 内积替代实数点积；对相关性模长做 softmax，同时保留其相位：
+查询和键向量的点积扩展为 Hermitian 内积，该内积捕获复空间中两个向量的相关性，能够最大限度地保留实部和虚部的有效信息。对相关性模长做 softmax，同时保持其相位信息不变：
 
 <!-- source-eq: eq-12 -->
 $$
 \operatorname{softmax}(|q^{H}k|)\exp\!\left(j\angle(q^{H}k)\right).\tag{12}
 $$
+#### 复值前馈模块
 
-该式给出复数注意力权重，未展开完整多头及 value 聚合公式。幅值形成归一化权重，但含相位的最终复权重不是普通非负概率。输入与权重写作 $x=x_r+jx_i$、$w=w_r+jw_i$、$b=b_r+jb_i$。原文式 (13) 为：
+前馈模块包含两个主要操作：线性变换和非线性激活。一个复值线性变换可以分解为实值变换，对于复值输入 $x=x_r+jx_i$，使用复数权重和偏置 $w=w_r+jw_i$、$b=b_r+jb_i$ 的变换可以写成如下形式：
 
 <!-- source-eq: eq-13 -->
 $$
 \begin{bmatrix}\mathcal R(wx+b)\\\mathcal I(wx+b)\end{bmatrix}
-=\begin{bmatrix}w_r&-w_i\\w_r&w_i\end{bmatrix}
+=\begin{bmatrix}w_r&-w_i\\w_i&w_r\end{bmatrix}
 \begin{bmatrix}x_r\\x_i\end{bmatrix}
 +\begin{bmatrix}b_r\\b_i\end{bmatrix}.\tag{13}
 $$
 
-**原页可见第二行是 $[w_r,w_i]$，但标准复乘展开应为 $[w_i,w_r]$。** 这是公式层面的疑似排版错误；不能据此断言代码也错误。
-
-非线性分别作用于实、虚部（此处 $g$ 是激活函数，不是前向模糊权重 $g_t$）：
+对复数值应用非线性激活函数可以看作分别激活实、虚部：
 
 <!-- source-eq: activation -->
 $$
 g(x)=g(x_r)+jg(x_i).
 $$
-
-分别激活可以实现复数网络，但不自动保证全局相位旋转等变性；若项目依赖天线相位标定鲁棒性，需另做检验。
-
 #### 相位调制位置编码
 
 ![图4](<Radar-AI/Radar-GenAI/Assets/RF-Diffusion/figure-4-p7.png>)
-
-图 4（原文 Figure 4，PDF 第 7 页）：位置 $n$ 对不同特征分量引入不同旋转角，使相对位置进入复数相关性。
-
-§4.4 对维数 $d$ 的向量，第 $i$ 个分量按位置调相：
+对维数 $d$ 的向量，第 $i$ 个分量按位置调相：
 
 <!-- source-eq: eq-14 -->
 $$
@@ -369,7 +362,7 @@ $$
 \theta_i=10000^{-i/d}.
 $$
 
-原文用下式概括相对位置性质：
+本质上就是根据序列中的位置 $n$ , 为原始数据赋予特定的相位偏移：
 
 <!-- source-eq: eq-15 -->
 $$
@@ -377,8 +370,7 @@ $$
 =\operatorname{PME}(q^Hk,m-n).\tag{15}
 $$
 
-其意图是共轭抵消绝对位置，留下位置差。不过当不同维度使用不同 $\theta_i$ 时，右侧先内积为标量再 PME 的写法不严谨；准确的分量展开应为 $\sum_i q_i^*k_i\exp(j(m-n)\theta_i)$。这是表示中的人工旋转，并非信号真实物理相位；不能直接将 PME 的可解释性等同于传播相位建模。
-
+在对编码后的 $k$ 和 $q$ 执行复数域注意力操作时，就可以推导出相对位置信息 $m-n$。
 #### 训练策略与数据构建
 
 ![图5](<Radar-AI/Radar-GenAI/Assets/RF-Diffusion/figure-5-p9.png>)
