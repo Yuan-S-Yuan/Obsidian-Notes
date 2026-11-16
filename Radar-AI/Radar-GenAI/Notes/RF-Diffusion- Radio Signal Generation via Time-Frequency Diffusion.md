@@ -1,13 +1,13 @@
 ---
 title: "RF-Diffusion: Radio Signal Generation via Time-Frequency Diffusion"
-citekey: "chiRFDiffusionRadioSignal2024a"
-zotero: "zotero://select/library/items/TJ3GAQDP"
-doi: "10.1145/3636534.3649348"
+citekey: chiRFDiffusionRadioSignal2024a
+zotero: zotero://select/library/items/TJ3GAQDP
+doi: 10.1145/3636534.3649348
 year: 2024
-journal: "Proceedings of the 30th Annual International Conference on Mobile Computing and Networking"
-code: "https://github.com/mobicom24/RF-Diffusion"
-institution: "清华大学；香港大学；北京邮电大学；华为技术有限公司"
-state: "AI精读草稿，待人工复核"
+journal: Proceedings of the 30th Annual International Conference on Mobile Computing and Networking
+code: https://github.com/mobicom24/RF-Diffusion
+institution: 清华大学；香港大学；北京邮电大学；华为技术有限公司
+state: Reading
 ---
 
 # Summary
