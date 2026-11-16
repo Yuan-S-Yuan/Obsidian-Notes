@@ -78,7 +78,7 @@ state: "AI精读草稿，待人工复核"
 
 图 8（原文 Figure 8，PDF 第 10 页）：固定网络后的破坏过程比较，是本文较有解释力的对照，支持联合噪声与频谱模糊互补。
 
-![图9](<figure-9-p10.png>)
+![图9](<Radar-AI/Radar-GenAI/Assets/RF-Diffusion/figure-9-p10.png>)
 
 图 9（原文 Figure 9，PDF 第 10 页）：分层网络优于单阶段 Transformer 与 U-Net。网络对照未充分报告等参数量、等计算预算控制，因此尚不能将全部提升归因于“分层”本身。复数模块和 PME 没有独立消融；贡献证据强度弱于整体 TFD/HDT 对照。表内相对增益采用原文值，不以舍入均值重新计算。
 
@@ -129,7 +129,7 @@ $$
 
 #### 扩大模型的收益仅在已测规模内成立
 
-![图10](<figure-10-p10.png>)
+![图10](<Radar-AI/Radar-GenAI/Assets/RF-Diffusion/figure-10-p10.png>)
 
 图 10（原文 Figure 10，PDF 第 10 页）：更高参数量/计算量对应更低 FID。这里保留定性趋势，不从散点估读精确数值。它支持继续探索容量，但不足以建立通用 scaling law，也没有说明最优质量—延迟折中。
 

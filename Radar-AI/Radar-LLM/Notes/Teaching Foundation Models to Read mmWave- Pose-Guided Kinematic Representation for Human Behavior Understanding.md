@@ -70,7 +70,7 @@ p(\mathbf a\mid\mathcal X,\mathbf q).
 $$
 #### 模型架构与学习目标
 
-![图 3：mmMind 模型架构与三阶段学习（原文 Figure 3，p.5）](figure-3-p5.png)
+![图 3：mmMind 模型架构与三阶段学习（原文 Figure 3，p.5）](Radar-AI/Radar-GenAI/Assets/GRADE/figure-3-p5.png)
 mmMind 分三阶段训练：
 - Stage I 用同步姿态塑造雷达潜在空间：空间编码器首先聚合每个大小可变的雷达帧，随后时间Transformer建模所得特征的演化过程。在姿态引导的预训练阶段，一个轻量级姿态头促使这些表示保留身体构型与运动动态。预训练完成后，姿态头被移除，仅保留一个能够生成连续运动学令牌的雷达编码器。
 - Stage II 用跨模态投影器将tokens映射到LLM嵌入空间中，在该空间中它们与文本指令相结合，以进行语言生成。

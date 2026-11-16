@@ -84,7 +84,7 @@ state: 方法部分还未精读，其余部份均已精读。
 # Methodology
 
 #### 总体架构
-![图2：HoloLLM 总体架构与 UMIP 的特征注入流程](figure-2-p4.png)
+![图2：HoloLLM 总体架构与 UMIP 的特征注入流程](Radar-AI/Radar-LLM/Assets/HoloLLM/figure-2-p4.png)
 总体架构图展示了两条并行特征路径：
 - 上方路径通过模态 tokenizer 和 CLIP 得到预对齐的初始表示；
 - 下方路径通过各模态的专用编码器得到细粒度特征；
@@ -248,7 +248,7 @@ $$
 - MM-Fi / XRF55 的有效 batch size 分别为 64 / 48；
 - 阶段二最大学习率为 $2\times10^{-5}$。
 #### 人工—VLM 协作的数据构建
-![图4：Action QA 与 Action Caption 的数据构建流程](figure-4-p6.png)
+![图4：Action QA 与 Action Caption 的数据构建流程](Radar-AI/Radar-LLM/Assets/HoloLLM/figure-4-p6.png)
 
 **Action QA**
 
