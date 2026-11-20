@@ -243,10 +243,10 @@ GRADE 被组织为在两阶段中运行的三模块流程：**雷达深度模块
 
 原始 I/Q 首先重组为虚拟 MIMO 阵列，再沿快时间、慢时间、方位和俯仰方向进行 FFT，得到距离、Doppler、方位、俯仰组成的四维**复数频谱**。
 
-通过将幅度和相位分 离到两个通道,将复频谱转换为实值张量;其中幅度通道由 $10^{-3}$ 缩放，相位通道归一化到 [0，1] ，以在训练期间保持数值稳定性。
+通过将幅度和相位分离到两个通道,将复频谱转换为实值张量；其中幅度通道由 $10^{-3}$ 缩放，相位通道归一化到 [0，1] ，以在训练期间保持数值稳定性。
 #### 雷达到粗深度图像的模态转换
 
-雷达前端沿 range、Doppler 轴组织 token，每个 token 携带 azimuth–elevation patch 的信息，总计 2048 个 patch embedding。四层 Transformer 编码器通过跨 patch 注意力聚合全局几何；编码结果重排为空间网格，经 CNN、双线性上采样和 batch normalization 预测 128×256 粗深度。embedding 宽度、patch 具体尺寸、重排规则与 decoder 层宽未完整报告。
+雷达前端沿 range、Doppler 轴组织 token，每个 token 携带 azimuth–elevation patch 的信息，总计 2048 个 patch embedding。四层 Transformer 编码器通过跨 patch 注意力聚合全局几何；编码结果重排为空间网格，经 CNN、双线性上采样和 batch normalization 预测 128×256 粗深度。
 
 前端联合使用米制、感知、结构和边缘监督：
 
@@ -335,8 +335,8 @@ $$
 \mathcal L_{\mathrm{diff}}={}&
 \lVert\hat\epsilon-\epsilon\rVert_2^2
 +\lambda_5\lVert\hat D-D_{\mathrm{gt}}\rVert_1
-+\lambda_6\operatorname{LPIPS}(\hat D,D_{\mathrm{gt}})\\
-&+\lambda_7\mathcal L_{\mathrm{SSIM}}
++\lambda_6\operatorname{LPIPS}(\hat D,D_{\mathrm{gt}})
++\lambda_7\mathcal L_{\mathrm{SSIM}}
 +\lambda_8\mathcal L_{\mathrm{grad}}
 +\lambda_9\mathcal L_{\mathrm{3D}}.
 \end{aligned}
@@ -404,12 +404,12 @@ IQ-1M 室内数据用于预训练；自采数据用于跨楼宇测试。监督�
 
 原 §4.3（PDF pp.8–9）的训练顺序如下。
 
-| 顺序 | 可训练部分 | 冻结部分 | 关键设置／未报告项 |
-|---|---|---|---|
-| Stage 1 | 雷达 Transformer＋CNN | 尚未联合训练细化部分 | 使用式 (1)；包括 IQ-1M 室内预训练 |
-| Stage 2 | 去噪 U-Net | 雷达前端、TAESD 编解码器 | U-Net 从 Marigold 初始化；DDPM 训练时间步数 1000；使用式 (5) |
-| Stage 3 | ControlNet encoder 与零初始化 skip connections | 雷达前端、扩散主干；自编码器保持冻结 | 使用退化 RGB 训练视觉残差；正文未单独给出此阶段完整目标及各项权重 |
-| 共同优化 | Adam | — | 初始学习率 1×10⁻⁴、weight decay 1×10⁻²、FP16；batch size、epochs、学习率日程、训练硬件未报告 |
+| 顺序      | 可训练部分                                     | 冻结部分               | 关键设置／未报告项                                                             |
+| ------- | ----------------------------------------- | ------------------ | --------------------------------------------------------------------- |
+| Stage 1 | 雷达 Transformer＋CNN                        | 尚未联合训练细化部分         | 使用式 (1)；包括 IQ-1M 室内预训练                                                |
+| Stage 2 | 去噪 U-Net                                  | 雷达前端、TAESD 编解码器    | U-Net 从 Marigold 初始化；DDPM 训练时间步数 1000；使用式 (5)                         |
+| Stage 3 | ControlNet encoder 与零初始化 skip connections | 雷达前端、扩散主干；自编码器保持冻结 | 使用退化 RGB 训练视觉残差；正文未单独给出此阶段完整目标及各项权重                                   |
+| 共同优化    | Adam                                      | —                  | 初始学习率 1×10⁻⁴、weight decay 1×10⁻²、FP16；batch size、epochs、学习率日程、训练硬件未报告 |
 
 真实烟雾帧不额外叠加退化；对清晰训练样本固定采样：60% 保持原样，30% 合成雾，10% 完全遮挡。完整遮挡使用均匀图像，强度从 200–255 采样，主要模拟过曝，而不是穷尽黑屏、遮挡物纹理等失效模式。没有随 epoch 改变的 dropout 日程，也没有显式可靠性估计器。
 
