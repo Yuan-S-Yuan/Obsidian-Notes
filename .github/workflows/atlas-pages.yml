@@ -1,0 +1,57 @@
+name: Publish Yuan Notes
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: yuan-notes-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: .atlas/package-lock.json
+      - name: Install locked dependencies
+        working-directory: .atlas
+        run: npm ci --ignore-scripts --no-fund --no-audit
+      - name: Check the renderer and publishing rules
+        working-directory: .atlas
+        run: npm test
+      - name: Build the library
+        working-directory: .atlas
+        run: npm run build
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: .atlas/dist
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v4
