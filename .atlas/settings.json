@@ -1,0 +1,141 @@
+{
+  "brand": "Yuan Notes",
+  "title": "扩散模型与雷达感知",
+  "subtitle": "从生成模型的数学基础到毫米波雷达的空间理解",
+  "cover": "assets/observatory.webp",
+  "repository": "https://github.com/Yuan-S-Yuan/Obsidian-Notes",
+  "branch": "main",
+  "vault": "Obsidian-Notes",
+  "appearance": {
+    "theme": "light",
+    "accent": "#215d9d",
+    "font": "sans",
+    "size": 17,
+    "leading": 1.9,
+    "width": 780
+  },
+  "features": {
+    "outline": true,
+    "backlinks": true,
+    "source": true,
+    "obsidian": true,
+    "progress": true,
+    "repository": true,
+    "dates": true,
+    "latest": true
+  },
+  "chapters": [
+    {
+      "id": "diffusion",
+      "title": "扩散模型与流匹配",
+      "description": "从概率基础、变分推断到 DDPM 和流匹配的推导与实现。",
+      "folders": [
+        "Diffusion"
+      ],
+      "order": [
+        "Diffusion/扩散模型与流匹配学习方案.md",
+        "Diffusion/Math Is All You Need.md",
+        "Diffusion/Understanding Diffusion.md",
+        "Diffusion/Notes/Denoising Diffusion Probabilistic Models.md",
+        "Diffusion/Notes/Flow Matching for Generative Modeling.md",
+        "Diffusion/Temp.md",
+        "Diffusion/ISSUES.md"
+      ]
+    },
+    {
+      "id": "radar",
+      "title": "毫米波雷达与空间智能",
+      "description": "梳理感知任务、代表性工作及三维几何与语言场的研究方案。",
+      "folders": [
+        "Radar Spatial Intelligence",
+        "Radar-AI"
+      ],
+      "order": [
+        "Radar-AI/毫米波与前沿AI技术结合项目论文简报.md",
+        "Radar Spatial Intelligence/mmWave Radar Spatial Intelligence.md",
+        "Radar-AI/毫米波雷达空间智能项目技术方案.md"
+      ]
+    },
+    {
+      "id": "generative",
+      "title": "雷达信号生成",
+      "description": "从时频信号建模到点云和深度图生成，比较三种生成方法。",
+      "folders": [
+        "Radar-AI/Radar-GenAI"
+      ],
+      "order": [
+        "Radar-AI/Radar-GenAI/Notes/RF-Diffusion- Radio Signal Generation via Time-Frequency Diffusion.md",
+        "Radar-AI/Radar-GenAI/Notes/RaLD- Generating High-Resolution 3D Radar Point Clouds with Latent Diffusion.md",
+        "Radar-AI/Radar-GenAI/Notes/GRADE- Single-Frame Generative Radar Depth Estimation Under Visual Degradation.md",
+        "Radar-AI/Radar-GenAI/ISSUES.md"
+      ]
+    },
+    {
+      "id": "language",
+      "title": "多模态与大语言模型",
+      "description": "研究雷达、人体运动和语言的对齐方式，追踪基础模型进展。",
+      "folders": [
+        "Radar-AI/Radar-LLM"
+      ],
+      "order": [
+        "Radar-AI/Radar-LLM/Notes/Towards Foundational Models for Single-Chip Radar.md",
+        "Radar-AI/Radar-LLM/Notes/Towards Cognitive Mmwave Agents From Physical Sensing To Cognitive Computing.md",
+        "Radar-AI/Radar-LLM/Notes/TENT- Connect Language Models With IoT Sensors for Zero-Shot Activity Recognition.md",
+        "Radar-AI/Radar-LLM/Notes/RadarLLM-Empowering Large Language Models to Understand Human Motion from Millimeter-Wave Point Cloud Sequence.md",
+        "Radar-AI/Radar-LLM/Notes/HoloLLM-Multisensory Foundation Model for Language-Grounded Human Sensing and Reasoning.md",
+        "Radar-AI/Radar-LLM/Notes/Teaching Foundation Models to Read mmWave- Pose-Guided Kinematic Representation for Human Behavior Understanding.md",
+        "Radar-AI/Radar-LLM/Notes/Can Language Models Understand mmWave Data- Benchmarking Large Language Models for mmWave Radar-Based Human Understanding.md",
+        "Radar-AI/Radar-LLM/Notes/3D Occupancy-Language Fields from mmWave Radar.md"
+      ]
+    },
+    {
+      "id": "world",
+      "title": "三维重建与世界模型",
+      "description": "从新视角合成和高斯表示，延伸到时空预测与机器人操作。",
+      "folders": [
+        "Radar-AI/Radar-GS",
+        "Radar-AI/Radar-World Model"
+      ],
+      "order": [
+        "Radar-AI/Radar-World Model/Notes/A Single Image and Multimodality Is All You Need for Novel View Synthesis.md",
+        "Radar-AI/Radar-GS/Notes/RIGS- Radar-Informed Gaussian Splatting for Uncertainty-Aware 3D Occupancy and Motion Prediction.md",
+        "Radar-AI/Radar-World Model/Notes/CRISP- A Spatiotemporal Camera-Radar Backbone for Driving via Forecasting-Based World-Model Pretraining.md",
+        "Radar-AI/Radar-World Model/Notes/GWM- Towards Scalable Gaussian World Models for Robotic Manipulation.md"
+      ]
+    }
+  ],
+  "labels": {
+    "Diffusion/扩散模型与流匹配学习方案.md": "扩散模型与流匹配学习路线",
+    "Diffusion/Math Is All You Need.md": "概率论与高斯分布",
+    "Diffusion/Understanding Diffusion.md": "理解扩散模型",
+    "Diffusion/Notes/Denoising Diffusion Probabilistic Models.md": "DDPM 论文精读",
+    "Diffusion/Notes/Flow Matching for Generative Modeling.md": "Flow Matching 论文精读",
+    "Diffusion/Temp.md": "扩散模型公式附录",
+    "Diffusion/ISSUES.md": "证据、变分与常见问题",
+    "Radar-AI/毫米波与前沿AI技术结合项目论文简报.md": "毫米波与前沿 AI 论文简报",
+    "Radar Spatial Intelligence/mmWave Radar Spatial Intelligence.md": "毫米波雷达空间智能",
+    "Radar-AI/毫米波雷达空间智能项目技术方案.md": "空间智能项目技术方案",
+    "Radar-AI/Radar-GenAI/Notes/RF-Diffusion- Radio Signal Generation via Time-Frequency Diffusion.md": "RF-Diffusion · 时频扩散",
+    "Radar-AI/Radar-GenAI/Notes/RaLD- Generating High-Resolution 3D Radar Point Clouds with Latent Diffusion.md": "RaLD · 三维点云生成",
+    "Radar-AI/Radar-GenAI/Notes/GRADE- Single-Frame Generative Radar Depth Estimation Under Visual Degradation.md": "GRADE · 雷达深度估计",
+    "Radar-AI/Radar-GenAI/ISSUES.md": "RF-Diffusion 研读问题",
+    "Radar-AI/Radar-LLM/Notes/Towards Foundational Models for Single-Chip Radar.md": "单芯片雷达基础模型",
+    "Radar-AI/Radar-LLM/Notes/Towards Cognitive Mmwave Agents From Physical Sensing To Cognitive Computing.md": "认知毫米波智能体",
+    "Radar-AI/Radar-LLM/Notes/TENT- Connect Language Models With IoT Sensors for Zero-Shot Activity Recognition.md": "TENT · 零样本行为识别",
+    "Radar-AI/Radar-LLM/Notes/RadarLLM-Empowering Large Language Models to Understand Human Motion from Millimeter-Wave Point Cloud Sequence.md": "RadarLLM · 人体运动理解",
+    "Radar-AI/Radar-LLM/Notes/HoloLLM-Multisensory Foundation Model for Language-Grounded Human Sensing and Reasoning.md": "HoloLLM · 多感官推理",
+    "Radar-AI/Radar-LLM/Notes/Teaching Foundation Models to Read mmWave- Pose-Guided Kinematic Representation for Human Behavior Understanding.md": "mmMind · 运动学表征",
+    "Radar-AI/Radar-LLM/Notes/Can Language Models Understand mmWave Data- Benchmarking Large Language Models for mmWave Radar-Based Human Understanding.md": "mmWave 问答基准",
+    "Radar-AI/Radar-LLM/Notes/3D Occupancy-Language Fields from mmWave Radar.md": "TextRadar · 三维语言场",
+    "Radar-AI/Radar-World Model/Notes/A Single Image and Multimodality Is All You Need for Novel View Synthesis.md": "单图多模态新视角合成",
+    "Radar-AI/Radar-GS/Notes/RIGS- Radar-Informed Gaussian Splatting for Uncertainty-Aware 3D Occupancy and Motion Prediction.md": "RIGS · 雷达与高斯表示",
+    "Radar-AI/Radar-World Model/Notes/CRISP- A Spatiotemporal Camera-Radar Backbone for Driving via Forecasting-Based World-Model Pretraining.md": "CRISP · 驾驶场景预测",
+    "Radar-AI/Radar-World Model/Notes/GWM- Towards Scalable Gaussian World Models for Robotic Manipulation.md": "GWM · 高斯世界模型"
+  },
+  "picks": [
+    "Diffusion/扩散模型与流匹配学习方案.md",
+    "Diffusion/Understanding Diffusion.md",
+    "Radar-AI/毫米波与前沿AI技术结合项目论文简报.md",
+    "Radar-AI/毫米波雷达空间智能项目技术方案.md"
+  ]
+}

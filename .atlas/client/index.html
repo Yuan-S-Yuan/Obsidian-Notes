@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="%SUMMARY%">
+  <meta name="color-scheme" content="light dark">
+  <title>%SITE_TITLE%</title>
+  <link rel="icon" href="assets/symbol.svg">
+  <link rel="stylesheet" href="%STYLE%">
+  <link rel="stylesheet" href="assets/custom.css">
+  <script type="application/json" id="atlas-data">%DATA%</script>
+  <script defer src="%SCRIPT%"></script>
+  <script defer src="assets/custom.js"></script>
+</head>
+<body>
+  <a href="#contents" class="skip">跳到正文</a>
+  <header class="masthead">
+    <div class="identity">
+      <button class="bare mobile-menu" type="button" data-action="menu" aria-label="打开目录" aria-controls="rail" aria-expanded="false"></button>
+      <a class="wordmark" href="#/"><img src="assets/symbol.svg" height="34" width="34" alt=""><span id="brand"></span></a>
+    </div>
+    <div class="mast-tools">
+      <form id="find" role="search">
+        <span id="search-symbol"></span>
+        <input type="search" id="query" aria-label="全文搜索" placeholder="搜索笔记、公式、关键词…" autocomplete="off">
+        <kbd>Ctrl K</kbd>
+        <button class="bare end-search" aria-label="结束搜索" type="button" data-action="end-search"></button>
+      </form>
+      <div class="tools" id="tools"></div>
+    </div>
+  </header>
+  <div id="progress" hidden></div>
+  <div id="shade" data-action="dismiss" hidden></div>
+  <aside class="rail" id="rail" aria-label="知识库导航"></aside>
+  <main id="contents" tabindex="-1"><noscript>请启用 JavaScript 查看笔记目录及正文。</noscript></main>
+  <dialog id="preferences" aria-label="阅读设置"></dialog>
+  <dialog id="lightbox" aria-label="查看大图"></dialog>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
